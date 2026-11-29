@@ -2,7 +2,12 @@ extends Control
 ## Title screen: SpriteLab title logo over a haunted battlefield, menu, top score,
 ## and a little parade of the hero being chased by the undead along the bottom.
 
-const ITEMS := ["START GAME", "CONTROLS", "QUIT"]
+var ITEMS := ["START GAME", "LEVEL", "CONTROLS", "QUIT"]
+const LEVEL_ITEM := 1
+const LEVELS_DIR := "res://levels"
+
+var level_paths: Array[String] = []   # every level file in res://levels, sorted
+var level_index := 0
 
 var sel := 0
 var item_labels: Array[Label] = []
@@ -16,6 +21,7 @@ var logo: TextureRect
 
 
 func _ready() -> void:
+	_find_levels()
 	get_tree().paused = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Sfx.play_music("menu")
@@ -60,6 +66,7 @@ func _ready() -> void:
 		var l := _label(ITEMS[i], Vector2(0, 222 + i * 20), 14, Color.WHITE)
 		l.visible = false
 		item_labels.append(l)
+	_update_level_label()
 	cursor = Sprite2D.new()
 	cursor.texture = load("res://assets/sprites/pk_spear.png")
 	cursor.scale = Vector2(0.32, 0.32)
@@ -71,6 +78,42 @@ func _ready() -> void:
 	_label("(C) 2026  BOSH'N MUNCHKINS TEAM", Vector2(0, 344), 8, Color(0.6, 0.6, 0.7))
 	_build_controls_panel()
 	_build_parade()
+
+
+## Lists the level files so the menu can offer them. The title is the part of the level's name before ":".
+func _find_levels() -> void:
+	var dir := DirAccess.open(LEVELS_DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		if f.ends_with(".json"):
+			level_paths.append(LEVELS_DIR + "/" + f)
+	level_paths.sort()
+	# start on the first level, act 1
+	level_index = 0
+
+
+func _level_title(path: String) -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var name := path.get_file().get_basename()
+	if data is Dictionary:
+		name = str(data.get("name", name))
+	return name.split(":", true, 1)[0].strip_edges().to_upper()
+
+
+func _update_level_label() -> void:
+	if level_paths.is_empty():
+		item_labels[LEVEL_ITEM].text = "LEVEL:  NONE FOUND"
+		return
+	item_labels[LEVEL_ITEM].text = "LEVEL:  < %s >" % _level_title(level_paths[level_index])
+
+
+func _cycle_level(step: int) -> void:
+	if level_paths.is_empty():
+		return
+	level_index = posmod(level_index + step, level_paths.size())
+	_update_level_label()
+	Sfx.play("select")
 
 
 func _label(text: String, pos: Vector2, size: int, col: Color) -> Label:
@@ -176,7 +219,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			cursor.visible = true
 			Sfx.play("select")
 		return
-	if event.is_action("ui_up") or event.is_action("move_up"):
+	if sel == LEVEL_ITEM and (event.is_action("ui_left") or event.is_action("move_left")):
+		_cycle_level(-1)
+	elif sel == LEVEL_ITEM and (event.is_action("ui_right") or event.is_action("move_right")):
+		_cycle_level(1)
+	elif event.is_action("ui_up") or event.is_action("move_up"):
 		sel = (sel + ITEMS.size() - 1) % ITEMS.size()
 		Sfx.play("select")
 	elif event.is_action("ui_down") or event.is_action("crouch"):
@@ -186,9 +233,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		Sfx.play("armor")
 		match sel:
 			0:
+				if not level_paths.is_empty():
+					Game.level_file = level_paths[level_index]
 				Game.new_game()
 				get_tree().change_scene_to_file("res://scenes/level1.tscn")
-			1:
-				controls_panel.visible = true
+			LEVEL_ITEM:
+				_cycle_level(1)
 			2:
+				controls_panel.visible = true
+			3:
 				get_tree().quit()

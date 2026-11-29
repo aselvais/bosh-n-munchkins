@@ -10,6 +10,7 @@ var hi_score := 10000
 var lives := START_LIVES
 var weapon := "spear"
 var checkpoint := 0          # 0 = level start, 1 = mid-level angel statue
+var level_file := "res://levels/act1_graveyard.json"   # level played by level1.tscn
 var player_shots := 0        # live player projectiles (max 3 on screen)
 
 var _frame_cache := {}

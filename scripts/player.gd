@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = dir * SPEED
 		if dir != 0.0 and throw_t <= 0.0:
 			facing = 1 if dir > 0.0 else -1
-		if Input.is_action_just_pressed("jump") and not crouching:
+		if (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("move_up")) and not crouching:
 			velocity.y = JUMP_V
 			jump_dir = 0.0 if throw_t > 0.0 else signf(dir)
 			Sfx.play("jump")

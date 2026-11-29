@@ -56,7 +56,7 @@ The game currently has a title menu and one complete level, **Act 1: "No Man's G
 |---|---|---|
 | Move | Arrow keys / A D | Left stick |
 | Crouch | Down / S | Left stick down |
-| Jump | Z / Space / K | A (bottom button) |
+| Jump | Z / Space / K / Up | A (bottom button) |
 | Throw | X / J / Ctrl | X (left button) |
 | Pause | Esc (then Q to quit to the menu) | Start |
 
@@ -65,7 +65,7 @@ In debug builds only: **F2** warps 600 px forward, **F3** toggles invincibility,
 ## Running it
 
 1. Open the project folder in Godot 4.7 or newer (`project.godot`).
-2. Press **F5** (Play). The game starts on the title screen.
+2. Press **F5** (Play). The game starts on the title screen. In debug builds the title menu also has **TEST: ACT 2**, which plays `levels/act2_bunker_of_bones.json`.
 
 The game renders at 640×360 and scales up to the window.
 
@@ -77,6 +77,8 @@ scripts/
   game.gd         global state: score, lives, weapon, checkpoint, top score (autoload "Game")
   sfx.gd          synthesised sound effects and music (autoload "Sfx")
   menu.gd         title screen
+  level_catalog.gd  element catalogue shared by the level editor and the game
+  level_editor.gd   level editor (scenes/level_editor.tscn)
   level1.gd       Act 1: builds the level from levels/act1_graveyard.json; triggers and boss arena
   player.gd       the hero: movement, armor, throwing, death sequence
   projectile.gd   spear / dagger / torch        flame.gd   torch fire patch
@@ -100,7 +102,9 @@ To change the level, open it in the level editor and save. The layout is in `lev
 
 ![Level editor](docs/screenshots/06-level-editor.png)
 
-The editor builds levels by placing things on a canvas. Its left panel lists every element, grouped into categories (Terrain, Spawn zones, Enemies, Props, Scenery, Items, Other). Click a category header to open or close it. The right panel shows the selected object and lets you fine-tune its position or an urn's contents. The status bar shows the current tool, zoom level, cursor position and whether the level has unsaved changes.
+The editor builds levels by placing things on a canvas. Its left panel lists every element, grouped into categories (Terrain, Spawn zones, Enemies, Props, Scenery, Items, Other). Each entry shows its graphic; click a category header to open or close it.
+
+Terrain comes in styles: dirt, dark, sandy ground; stone, mossy and wooden ledges; and **slopes** (drag from the start height to the end height; the surface is walkable and the ground under it is solid). Props have mirrored and tinted variants of the same sprites. Act 2 (`levels/act2_bunker_of_bones.json`) is a sample level built with these: slopes, ledges of every style, pits, and most of the props. The right panel shows the selected object and lets you fine-tune its position or an urn's contents. The status bar shows the current tool, zoom level, cursor position and whether the level has unsaved changes.
 
 Open `scenes/level_editor.tscn` and press **F6** (Run Current Scene). Drag tiles, platforms, props and enemies from the left palette onto the canvas, or pick a tool and click. Terrain and spawn zones are drawn by dragging across the canvas. Levels are saved as JSON in `levels/`. Act 1 is there as `levels/act1_graveyard.json` and opens by default; **Fit level** (or **0**) shows the whole level, and the scrollbars, shift+wheel and trackpad scroll it.
 
@@ -115,7 +119,7 @@ Open `scenes/level_editor.tscn` and press **F6** (Run Current Scene). Drag tiles
 | Wheel, +/- | Zoom (centred on the cursor) |
 | Middle-drag, shift+wheel, scrollbars | Pan |
 
-The JSON format is documented at the top of `scripts/level_editor.gd`. The game builds Act 1 from `levels/act1_graveyard.json` (see `_load_level()` in `scripts/level1.gd`), so edits you save in the editor show up when you play. The gremlin's behaviour and the boss fight are still code; the JSON holds where they happen (`gremlin_trigger`, `arena`, `chapel_gate`).
+The JSON format is documented at the top of `scripts/level_editor.gd`. The list of placeable elements and the terrain styles are in `scripts/level_catalog.gd`, shared by the editor and the game. To add a new prop, add an entry there. The game builds Act 1 from `levels/act1_graveyard.json` (see `_load_level()` in `scripts/level1.gd`), so edits you save in the editor show up when you play. The gremlin's behaviour and the boss fight are still code; the JSON holds where they happen (`gremlin_trigger`, `arena`, `chapel_gate`).
 
 ## Known rough edges
 

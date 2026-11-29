@@ -1,0 +1,471 @@
+{
+	"format": 1,
+	"name": "Act 2: The Bunker of Bones",
+	"length": 4800.0,
+	"player_start": [
+		80.0,
+		300.0
+	],
+	"ground": [
+		[
+			0.0,
+			700.0,
+			300.0,
+			"dirt"
+		],
+		[
+			900.0,
+			1300.0,
+			340.0,
+			"dark"
+		],
+		[
+			1360.0,
+			1700.0,
+			300.0,
+			"dirt"
+		],
+		[
+			1900.0,
+			2300.0,
+			220.0,
+			"dark"
+		],
+		[
+			2450.0,
+			2900.0,
+			300.0,
+			"sand"
+		],
+		[
+			2980.0,
+			3500.0,
+			300.0,
+			"dirt"
+		],
+		[
+			3700.0,
+			4800.0,
+			380.0,
+			"dark"
+		]
+	],
+	"ledges": [
+		[
+			760.0,
+			900.0,
+			230.0,
+			"wood"
+		],
+		[
+			1450.0,
+			1600.0,
+			240.0,
+			"stone"
+		],
+		[
+			1600.0,
+			1760.0,
+			200.0,
+			"mossy"
+		],
+		[
+			2550.0,
+			2700.0,
+			250.0,
+			"wood"
+		],
+		[
+			2760.0,
+			2880.0,
+			200.0,
+			"stone"
+		],
+		[
+			3100.0,
+			3300.0,
+			230.0,
+			"mossy"
+		],
+		[
+			3350.0,
+			3500.0,
+			180.0,
+			"wood"
+		],
+		[
+			3900.0,
+			4150.0,
+			300.0,
+			"stone"
+		],
+		[
+			4300.0,
+			4550.0,
+			250.0,
+			"mossy"
+		]
+	],
+	"slopes": [
+		[
+			700.0,
+			300.0,
+			900.0,
+			340.0,
+			"dirt"
+		],
+		[
+			1700.0,
+			300.0,
+			1900.0,
+			220.0,
+			"dirt"
+		],
+		[
+			2300.0,
+			220.0,
+			2450.0,
+			300.0,
+			"dark"
+		],
+		[
+			3500.0,
+			300.0,
+			3700.0,
+			380.0,
+			"dirt"
+		]
+	],
+	"pits": [
+		[
+			1300.0,
+			1360.0
+		],
+		[
+			2900.0,
+			2980.0
+		]
+	],
+	"spawners": [
+		[
+			600,
+			1300,
+			"soldier",
+			3.0,
+			3.0
+		],
+		[
+			1900,
+			2300,
+			"soldier",
+			2.8,
+			3.0
+		],
+		[
+			2450,
+			2900,
+			"kid",
+			3.4,
+			2.0
+		],
+		[
+			3700,
+			4700,
+			"soldier",
+			2.6,
+			3.0
+		]
+	],
+	"items": [
+		{
+			"type": "tree",
+			"x": 200.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "bone_pile",
+			"x": 330.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "headstone",
+			"x": 420.0,
+			"y": 304.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "tombstone_b",
+			"x": 480.0,
+			"y": 304.0,
+			"scale": 0.55,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "dead_shrub",
+			"x": 640.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "lamp_post",
+			"x": 800.0,
+			"y": 326.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "crate",
+			"x": 1000.0,
+			"y": 346.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "skulls_b",
+			"x": 1080.0,
+			"y": 346.0,
+			"scale": 0.4,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "grave_cross_rotten",
+			"x": 1150.0,
+			"y": 346.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "wire",
+			"x": 1250.0,
+			"y": 346.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "gothic_arch",
+			"x": 1500.0,
+			"y": 306.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "cross_b",
+			"x": 1560.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "stone_block",
+			"x": 1640.0,
+			"y": 304.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "sandbags_b",
+			"x": 1780.0,
+			"y": 272.0,
+			"scale": 0.55,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "gravestone_skull",
+			"x": 1960.0,
+			"y": 224.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "candle_plinth",
+			"x": 2000.0,
+			"y": 226.0,
+			"scale": 1.0
+		},
+		{
+			"type": "urn",
+			"x": 2020.0,
+			"y": 220.0,
+			"scale": 0.5,
+			"contents": "armor"
+		},
+		{
+			"type": "barrel_b",
+			"x": 2100.0,
+			"y": 226.0,
+			"scale": 0.42,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "tree",
+			"x": 2150.0,
+			"y": 226.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "iron_fence",
+			"x": 2180.0,
+			"y": 226.0,
+			"scale": 0.9
+		},
+		{
+			"type": "grave_cross_rotten",
+			"x": 2340.0,
+			"y": 247.33333333333334,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "sign_b",
+			"x": 2600.0,
+			"y": 306.0,
+			"scale": 0.5,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "crate",
+			"x": 2680.0,
+			"y": 304.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "urn",
+			"x": 2800.0,
+			"y": 300.0,
+			"scale": 0.5,
+			"contents": "dagger"
+		},
+		{
+			"type": "skulls",
+			"x": 2880.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "cart_wheel",
+			"x": 2990.0,
+			"y": 306.0,
+			"scale": 0.9
+		},
+		{
+			"type": "headstone",
+			"x": 3050.0,
+			"y": 304.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "grave_slab",
+			"x": 3100.0,
+			"y": 304.0,
+			"scale": 0.5
+		},
+		{
+			"type": "tombstone_b",
+			"x": 3150.0,
+			"y": 304.0,
+			"scale": 0.55,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "stone_block",
+			"x": 3200.0,
+			"y": 304.0,
+			"scale": 0.9
+		},
+		{
+			"type": "tree_b",
+			"x": 3250.0,
+			"y": 306.0,
+			"scale": 0.85,
+			"contents": "",
+			"flip": true
+		},
+		{
+			"type": "gargoyle",
+			"x": 3400.0,
+			"y": 306.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "broken_fence",
+			"x": 3450.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 3620.0,
+			"y": 354.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "stump",
+			"x": 3900.0,
+			"y": 386.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "skulls",
+			"x": 4050.0,
+			"y": 386.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "gravestone_skull",
+			"x": 4200.0,
+			"y": 384.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "grave_cross_rotten",
+			"x": 4400.0,
+			"y": 386.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "barrel",
+			"x": 4550.0,
+			"y": 386.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "urn",
+			"x": 4680.0,
+			"y": 380.0,
+			"scale": 0.5,
+			"contents": "torch"
+		},
+		{
+			"type": "sign",
+			"x": 4750.0,
+			"y": 386.0,
+			"scale": 0.6,
+			"contents": ""
+		}
+	]
+}

@@ -2,16 +2,23 @@ extends Control
 ## Level editor for Bosh'n Munchkins. Open scenes/level_editor.tscn and press F6 in Godot.
 ##
 ## Levels are saved as JSON in res://levels/. All coordinates are game pixels
-## (the play screen is 640x360). Terrain is made of horizontal segments:
-##   ground, ledges    [x0, x1, top_y]
-##   pits              [x0, x1]
+## (the play screen is 640x360). The element catalogue (what can be placed, and the
+## terrain styles) lives in scripts/level_catalog.gd. Level file layout:
+##   ground            [x0, x1, top_y, style]
+##   ledges            [x0, x1, top_y, style]
+##   slopes            [x0, y0, x1, y1, style]     top surface runs from (x0,y0) to (x1,y1)
+##   pits              [x0, x1]                    mud gaps
 ##   spawners          [x0, x1, kind, interval_seconds, max_alive]   kind: "soldier" or "kid"
-##   items             {type, x, y, contents}   x, y = bottom centre of the sprite
+##   items             {type, x, y, scale, flip, contents}   x, y = bottom centre of the sprite
 ##   player_start      [x, y]
 ##   length            end of the level
+## Other keys (checkpoint, arena, chapel_gate, gremlin_trigger) are kept as they are.
+
+const Catalog := preload("res://scripts/level_catalog.gd")
 
 const FORMAT_VERSION := 1
 const LEVELS_DIR := "res://levels"
+const DEFAULT_LEVEL := "res://levels/act1_graveyard.json"
 const WINDOW_SIZE := Vector2i(1360, 800)
 const SCREEN_H := 360.0
 const MIN_SPAN := 16.0         # ranges shorter than this are not created (stray clicks)
@@ -19,45 +26,26 @@ const SNAP_TO_GROUND := 24.0   # point objects jump onto ground this close below
 const HISTORY_MAX := 200
 const MIN_ZOOM := 0.05
 const MAX_ZOOM := 4.0
-const DEFAULT_LEVEL := "res://levels/act1_graveyard.json"
-const FIT_CENTER_Y := 250.0    # world y at the vertical centre of "Fit level" (the terrain lives around here)
+const FIT_CENTER_Y := 250.0    # world y at the vertical centre of "Fit level"
 const PIT_TOP := 300.0
 const SPAWN_BAND_Y := 326.0
 const BG_TEX := "res://assets/bg/level1_bg.png"
-const GROUND_TEX := "res://assets/tiles/ground.png"
-const LEDGE_TEX := "res://assets/tiles/stone_ledge.png"
 const HERO_TEX := "res://assets/sprites/hero_armor.png"
-const GROUND_FILL := Color(0.09, 0.06, 0.05)
 const CONTENTS := ["", "armor", "dagger", "torch", "spear", "moneybag", "crown"]
-const SPAWN_DEFAULTS := {"soldier": [2.8, 3.0], "kid": [3.2, 2.0]}
-const RANGE_CATS := {"ground": "ground", "ledge": "ledges", "pit": "pits", "spawner_soldier": "spawners", "spawner_kid": "spawners"}
-const RANGE_LABELS := {"ground": "Ground", "ledge": "Stone ledge", "pit": "Mud pit", "spawner_soldier": "Soldier spawn zone", "spawner_kid": "Kid spawn zone"}
 
-## Point objects: one click or a drag from the palette places them.
-const POINT_TYPES := {
-	"tombstone": {"label": "Tombstone", "tex": "res://assets/sprites/pr_tombstone.png", "scale": 0.7},
-	"sandbags": {"label": "Sandbags", "tex": "res://assets/sprites/pr_sandbags.png", "scale": 0.75},
-	"wire": {"label": "Barbed wire (hurts)", "tex": "res://assets/sprites/pr_wire.png", "scale": 0.8},
-	"cross": {"label": "Grave cross", "tex": "res://assets/sprites/pr_cross.png", "scale": 0.8},
-	"tree": {"label": "Tree", "tex": "res://assets/sprites/pr_tree.png", "scale": 1.0},
-	"skulls": {"label": "Skulls", "tex": "res://assets/sprites/pr_skulls.png", "scale": 0.6},
-	"sign": {"label": "Sign", "tex": "res://assets/sprites/pr_sign.png", "scale": 0.6},
-	"barrel": {"label": "Barrel", "tex": "res://assets/sprites/pr_barrel.png", "scale": 0.6},
-	"angel": {"label": "Angel (checkpoint)", "tex": "res://assets/sprites/pr_angel.png", "scale": 0.9},
-	"urn": {"label": "Urn (holds an item)", "tex": "res://assets/sprites/pk_urn.png", "scale": 0.5},
-	"soldier": {"label": "Zombie soldier", "tex": "res://assets/sprites/zombie_soldier.png", "scale": 1.0},
-	"kid": {"label": "Zombie kid", "tex": "res://assets/sprites/zombie_kid.png", "scale": 1.0},
-	"crow": {"label": "Helmet crow", "tex": "res://assets/sprites/crow.png", "scale": 1.0},
-	"plant": {"label": "Trench plant", "tex": "res://assets/sprites/plant.png", "scale": 1.0},
-}
+const POINT_TYPES := Catalog.POINT_TYPES
+const RANGE_TYPES := Catalog.RANGE_TYPES
+const GROUND_FILL := Catalog.GROUND_FILL
+const SLOPE_TOP := Catalog.SLOPE_TOP
+const SLOPE_DEPTH := Catalog.SLOPE_DEPTH
 
 ## Palette layout: [section title, [tool ids]]
 const PALETTE := [
-	["Terrain (drag to draw)", ["ground", "ledge", "pit"]],
+	["Terrain (drag to draw)", ["ground", "ground_dark", "ground_sand", "ledge", "ledge_mossy", "ledge_wood", "slope", "slope_dark", "pit"]],
 	["Spawn zones (drag to draw)", ["spawner_soldier", "spawner_kid"]],
 	["Enemies", ["soldier", "kid", "crow", "plant"]],
-	["Props", ["tombstone", "sandbags", "wire", "cross"]],
-	["Scenery", ["tree", "skulls", "sign", "barrel", "angel"]],
+	["Props", ["tombstone", "tombstone_b", "headstone", "gravestone_skull", "grave_slab", "grave_cross_rotten", "sandbags", "sandbags_b", "stone_block", "crate", "coffin", "wire", "cross", "cross_b", "skulls", "skulls_b", "bone_pile", "barrel", "barrel_b", "cart_wheel", "broken_pillar", "sign", "sign_b"]],
+	["Scenery", ["tree", "tree_b", "tree_c", "dead_shrub", "stump", "iron_fence", "broken_fence", "gothic_arch", "gargoyle", "lamp_post", "candle_plinth", "gibbet", "angel"]],
 	["Items", ["urn"]],
 	["Other", ["start"]],
 ]
@@ -85,6 +73,7 @@ var _pan_mouse := Vector2.ZERO
 var _pan_offset := Vector2.ZERO
 var _tex_cache := {}
 var _saved_scale_mode: int = Window.CONTENT_SCALE_MODE_VIEWPORT
+var _auto_fit := true               # re-fit on resize until the user zooms or pans
 
 var _canvas: Control
 var _tool_group: ButtonGroup
@@ -105,7 +94,6 @@ var _open_dialog: FileDialog
 var _save_dialog: FileDialog
 var _hscroll: HScrollBar
 var _vscroll: VScrollBar
-var _auto_fit := true               # re-fit on resize until the user zooms or pans
 
 
 func _ready() -> void:
@@ -126,7 +114,6 @@ func _ready() -> void:
 	call_deferred("_fit_view")
 
 
-
 func _exit_tree() -> void:
 	get_window().content_scale_mode = _saved_scale_mode
 
@@ -139,18 +126,18 @@ func _blank_level() -> Dictionary:
 		"name": "Untitled",
 		"length": 6400.0,
 		"player_start": [80.0, 300.0],
-		"ground": [[0.0, 6400.0, 300.0]],
+		"ground": [[0.0, 6400.0, 300.0, "dirt"]],
 		"ledges": [],
+		"slopes": [],
 		"pits": [],
 		"spawners": [],
 		"items": [],
 	}
 
 
-## Builds a clean level from parsed JSON, dropping anything it does not recognise.
+## Builds a clean level from parsed JSON. Unknown keys are kept so saving never drops them.
 func _normalize(data: Dictionary) -> Dictionary:
 	var out := _blank_level()
-	# keep keys the editor does not edit (checkpoint, boss arena, ...) so saving never drops them
 	for key in data:
 		out[key] = data[key]
 	out["name"] = str(data.get("name", out["name"]))
@@ -158,7 +145,7 @@ func _normalize(data: Dictionary) -> Dictionary:
 	var ps: Array = data.get("player_start", out["player_start"])
 	if ps.size() >= 2:
 		out["player_start"] = [float(ps[0]), float(ps[1])]
-	for key in ["ground", "ledges", "pits", "spawners"]:
+	for key in ["ground", "ledges", "slopes", "pits", "spawners"]:
 		if data.get(key) is Array:
 			out[key] = data[key]
 	if data.get("items") is Array:
@@ -173,6 +160,8 @@ func _normalize(data: Dictionary) -> Dictionary:
 				}
 				if it.has("scale"):
 					item["scale"] = float(it["scale"])
+				if it.has("flip"):
+					item["flip"] = bool(it["flip"])
 				items.append(item)
 		out["items"] = items
 	return out
@@ -247,6 +236,7 @@ func _build_ui() -> void:
 
 	_canvas = Control.new()
 	_canvas.clip_contents = true
+	_canvas.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # slopes tile the ground texture
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -255,6 +245,7 @@ func _build_ui() -> void:
 	_canvas.mouse_entered.connect(func() -> void: _hover = true; _canvas.queue_redraw())
 	_canvas.mouse_exited.connect(func() -> void: _hover = false; _canvas.queue_redraw())
 	_canvas.set_drag_forwarding(Callable(), _can_drop_palette, _drop_palette)
+
 	# canvas with a vertical and horizontal scrollbar (they show and move the visible world area)
 	var view := GridContainer.new()
 	view.columns = 2
@@ -306,7 +297,7 @@ func _build_palette() -> Control:
 	col.add_child(_section("Tools"))
 	col.add_child(_tool_button("select"))
 	for section in PALETTE:
-		# category header: click to collapse or expand its elements
+		# category header: click to collapse or expand its elements (collapsed by default)
 		var header := Button.new()
 		header.flat = true
 		header.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -314,7 +305,7 @@ func _build_palette() -> Control:
 		header.text = "[+] " + section[0]
 		header.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
 		var body := VBoxContainer.new()
-		body.visible = false  # categories start collapsed
+		body.visible = false
 		header.pressed.connect(_toggle_section.bind(body, header, section[0]))
 		col.add_child(header)
 		col.add_child(body)
@@ -414,7 +405,7 @@ func _tool_button(id: String) -> Button:
 	b.add_child(box)
 	box.add_child(_icon_for(id))
 	var name_label := Label.new()
-	name_label.text = _label_for(id) + (" - drag" if RANGE_LABELS.has(id) else "")
+	name_label.text = _label_for(id) + (" - drag" if RANGE_TYPES.has(id) else "")
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -422,30 +413,26 @@ func _tool_button(id: String) -> Button:
 	return b
 
 
-## Graphic for a palette entry: the real sprite or tile when there is one, else a colour swatch.
+## Graphic for a palette entry: the real sprite or tile, else a colour swatch.
 func _icon_for(id: String) -> Control:
-	var path := ""
 	if POINT_TYPES.has(id):
-		path = POINT_TYPES[id]["tex"]
-	elif id == "start":
-		path = HERO_TEX
-	elif id == "ground":
-		path = GROUND_TEX
-	elif id == "ledge":
-		path = LEDGE_TEX
-	if path != "":
-		var pic := TextureRect.new()
-		pic.texture = _tex(path)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.custom_minimum_size = Vector2(0, 60)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var def: Dictionary = POINT_TYPES[id]
+		var pic := _icon_texture(def["tex"], def.get("tint", Color.WHITE))
+		pic.flip_h = def.get("flip", false)
 		return pic
+	if id == "start":
+		return _icon_texture(HERO_TEX, Color.WHITE)
+	if RANGE_TYPES.has(id):
+		var t: Dictionary = RANGE_TYPES[id]
+		if t["cat"] == "ground" or t["cat"] == "ledges":
+			var tex_path: String = Catalog.GROUND_TEX if t["cat"] == "ground" else Catalog.LEDGE_TEX
+			return _icon_texture(tex_path, Catalog.style_tint(t["style"]))
 	var swatch := ColorRect.new()
 	swatch.custom_minimum_size = Vector2(0, 60)
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	match id:
+		"slope", "slope_dark":
+			swatch.color = SLOPE_TOP
 		"pit":
 			swatch.color = Color(0.22, 0.15, 0.05)
 		"spawner_soldier":
@@ -455,6 +442,18 @@ func _icon_for(id: String) -> Control:
 		_:
 			swatch.color = Color(0.5, 0.5, 0.5, 0.4)
 	return swatch
+
+
+func _icon_texture(path: String, tint: Color) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = _tex(path)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.modulate = tint
+	pic.custom_minimum_size = Vector2(0, 60)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
 
 
 func _palette_drag(_at: Vector2, id: String, btn: Button) -> Variant:
@@ -486,8 +485,8 @@ func _label_for(id: String) -> String:
 		return "Player start"
 	if POINT_TYPES.has(id):
 		return POINT_TYPES[id]["label"]
-	if RANGE_LABELS.has(id):
-		return RANGE_LABELS[id]
+	if RANGE_TYPES.has(id):
+		return RANGE_TYPES[id]["label"]
 	return id
 
 
@@ -537,36 +536,35 @@ func _refresh_props() -> void:
 func _describe_range(s: Dictionary) -> String:
 	var row: Array = level[s["cat"]][s["index"]]
 	match s["cat"]:
-		"ground":
-			return "Ground\n%d to %d\ntop y %d" % [int(row[0]), int(row[1]), int(row[2])]
-		"ledges":
-			return "Stone ledge\n%d to %d\ntop y %d" % [int(row[0]), int(row[1]), int(row[2])]
+		"ground", "ledges":
+			var name := "Ground" if s["cat"] == "ground" else "Stone ledge"
+			return "%s (%s)\n%d to %d\ntop y %d" % [name, _style_of(row), int(row[0]), int(row[1]), int(row[2])]
+		"slopes":
+			return "Slope (%s)\nx %d to %d\ny %d to %d" % [_style_of(row), int(row[0]), int(row[2]), int(row[1]), int(row[3])]
 		"pits":
 			return "Mud pit\n%d to %d" % [int(row[0]), int(row[1])]
 		_:
 			return "%s zone\n%d to %d\nevery %.1fs, max %d" % [row[2], int(row[0]), int(row[1]), float(row[3]), int(row[4])]
 
 
+## Terrain rows end with their style name; older rows have none and are plain dirt.
+func _style_of(row: Array) -> String:
+	return str(row[-1]) if row.size() > 0 and row[-1] is String else "dirt"
+
+
 func _update_status() -> void:
 	var count: int = level["items"].size() + level["ground"].size() + level["ledges"].size() \
-		+ level["pits"].size() + level["spawners"].size()
+		+ level["slopes"].size() + level["pits"].size() + level["spawners"].size()
 	var file := _path.get_file() if _path != "" else "not saved yet"
 	_status.text = "Tool: %s    Zoom: %d%%    Cursor: %d, %d    Objects: %d    File: %s%s    %s" % [
 		_label_for(current_tool), roundi(zoom * 100.0), int(_mouse_world.x), int(_mouse_world.y), count,
 		file, " *" if _dirty else "", _msg]
 
 
-# ------------------------------------------------------------------ geometry helpers
+# ------------------------------------------------------------------ view
 
 func _to_world(p: Vector2) -> Vector2:
 	return (p - offset) / zoom
-
-
-func _on_canvas_resized() -> void:
-	if _auto_fit:
-		_fit_view()
-	else:
-		_sync_scrollbars()
 
 
 func _zoom_at(p: Vector2, factor: float) -> void:
@@ -575,6 +573,13 @@ func _zoom_at(p: Vector2, factor: float) -> void:
 	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
 	offset = p - before * zoom
 	_sync_scrollbars()
+
+
+func _on_canvas_resized() -> void:
+	if _auto_fit:
+		_fit_view()
+	else:
+		_sync_scrollbars()
 
 
 ## Zooms so the whole level (plus a margin) is visible and centres it.
@@ -590,8 +595,8 @@ func _fit_view() -> void:
 	_canvas.queue_redraw()
 
 
-## Keeps the scrollbars in step with the current view. The scrollbar values are world coordinates
-## of the top-left corner of the canvas.
+## Keeps the scrollbars in step with the view. Their values are world coordinates of the
+## canvas's top-left corner.
 func _sync_scrollbars() -> void:
 	if _hscroll == null or _canvas == null:
 		return
@@ -627,13 +632,26 @@ func _on_vscroll(v: float) -> void:
 	_canvas.queue_redraw()
 
 
+# ------------------------------------------------------------------ geometry
+
 func _snap(v: float) -> float:
 	if snap_on:
 		return roundf(v / grid) * grid
 	return v
 
 
-## Snaps a point; if it lands just above ground, it sits exactly on the ground top.
+## Height of the walkable surface at x: flat ground, or a slope. NAN where there is none.
+func _ground_top_at(x: float) -> float:
+	for g in level["ground"]:
+		if x >= g[0] and x <= g[1]:
+			return float(g[2])
+	for s in level["slopes"]:
+		if x >= s[0] and x <= s[2] and s[2] > s[0]:
+			return lerpf(float(s[1]), float(s[3]), (x - s[0]) / (s[2] - s[0]))
+	return NAN
+
+
+## Snaps a point; if it lands just above the surface, it sits exactly on the surface.
 func _snap_point(p: Vector2) -> Vector2:
 	var x := _snap(p.x)
 	var y := _snap(p.y)
@@ -641,13 +659,6 @@ func _snap_point(p: Vector2) -> Vector2:
 	if not is_nan(gt) and absf(gt - p.y) < SNAP_TO_GROUND:
 		y = gt
 	return Vector2(x, y)
-
-
-func _ground_top_at(x: float) -> float:
-	for g in level["ground"]:
-		if x >= g[0] and x <= g[1]:
-			return float(g[2])
-	return NAN
 
 
 func _start_pos() -> Vector2:
@@ -675,7 +686,7 @@ func _set_sel_pos(p: Vector2) -> void:
 			level["player_start"] = [p.x, p.y]
 
 
-## sc < 0 means "use the type's default scale"; items from a level file may carry their own.
+## Screen rectangle of a point object. sc < 0 means "the type's default scale".
 func _item_rect(type: String, anchor: Vector2, sc := -1.0) -> Rect2:
 	var def: Dictionary = POINT_TYPES[type]
 	if sc < 0.0:
@@ -691,10 +702,11 @@ func _start_rect() -> Rect2:
 
 func _range_rect(cat: String, row: Array) -> Rect2:
 	match cat:
-		"ground":
+		"ground", "ledges":
 			return Rect2(row[0], row[2] - 12, row[1] - row[0], 140)
-		"ledges":
-			return Rect2(row[0], row[2] - 6, row[1] - row[0], 30)
+		"slopes":
+			var top := minf(row[1], row[3])
+			return Rect2(row[0], top - 12, row[2] - row[0], absf(row[3] - row[1]) + 24)
 		"pits":
 			return Rect2(row[0], PIT_TOP, row[1] - row[0], SCREEN_H - PIT_TOP)
 		_:
@@ -733,6 +745,13 @@ func _hit(w: Vector2) -> Dictionary:
 		var l: Array = ledges[i]
 		if w.x >= l[0] - tol and w.x <= l[1] + tol and absf(w.y - l[2]) <= tol:
 			return {"cat": "ledges", "index": i}
+	var slopes: Array = level["slopes"]
+	for i in slopes.size():
+		var sl: Array = slopes[i]
+		if w.x >= sl[0] and w.x <= sl[2] and sl[2] > sl[0]:
+			var line_y := lerpf(float(sl[1]), float(sl[3]), (w.x - sl[0]) / (sl[2] - sl[0]))
+			if w.y >= line_y - tol and w.y <= line_y + 16:
+				return {"cat": "slopes", "index": i}
 	var ground: Array = level["ground"]
 	for i in ground.size():
 		var g: Array = ground[i]
@@ -776,6 +795,8 @@ func _set_start(w: Vector2) -> void:
 
 
 func _commit_range() -> void:
+	var t: Dictionary = RANGE_TYPES[current_tool]
+	var cat: String = t["cat"]
 	var a := _snap(_range_start.x)
 	var b := _snap(_range_end.x)
 	var lo := minf(a, b)
@@ -783,16 +804,21 @@ func _commit_range() -> void:
 	if hi - lo < MIN_SPAN:
 		return
 	_push_undo()
-	var cat: String = RANGE_CATS[current_tool]
 	var row: Array
-	match current_tool:
-		"ground", "ledge":
-			row = [lo, hi, _snap(_range_start.y)]
-		"pit":
+	match cat:
+		"ground", "ledges":
+			row = [lo, hi, _snap(_range_start.y), t["style"]]
+		"slopes":
+			var y_start := _snap(_range_start.y)
+			var y_end := _snap(_range_end.y)
+			if a <= b:
+				row = [lo, y_start, hi, y_end, t["style"]]
+			else:
+				row = [lo, y_end, hi, y_start, t["style"]]
+		"pits":
 			row = [lo, hi]
 		_:
-			var kind := "soldier" if current_tool == "spawner_soldier" else "kid"
-			row = [lo, hi, kind, SPAWN_DEFAULTS[kind][0], SPAWN_DEFAULTS[kind][1]]
+			row = [lo, hi, t["kind"], float(t["interval"]), float(t["max"])]
 	(level[cat] as Array).append(row)
 	sel = {"cat": cat, "index": level[cat].size() - 1}
 
@@ -812,6 +838,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 					var up := mb.button_index == MOUSE_BUTTON_WHEEL_UP
 					if mb.shift_pressed:
 						# shift + wheel scrolls sideways
+						_auto_fit = false
 						offset.x += 60.0 if up else -60.0
 						_sync_scrollbars()
 					else:
@@ -836,8 +863,8 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_canvas.accept_event()
 	elif event is InputEventPanGesture:
 		# trackpad two-finger scroll
-		offset -= (event as InputEventPanGesture).delta * 4.0
 		_auto_fit = false
+		offset -= (event as InputEventPanGesture).delta * 4.0
 		_sync_scrollbars()
 		_canvas.queue_redraw()
 	elif event is InputEventMagnifyGesture:
@@ -850,8 +877,8 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_mouse_world = _to_world(mm.position)
 		match _mode:
 			"pan":
-				offset = _pan_offset + (mm.position - _pan_mouse)
 				_auto_fit = false
+				offset = _pan_offset + (mm.position - _pan_mouse)
 				_sync_scrollbars()
 			"move":
 				_update_move(_mouse_world)
@@ -879,7 +906,7 @@ func _on_left_press(w: Vector2) -> void:
 			if POINT_TYPES.has(current_tool):
 				_place_point(current_tool, w)
 				_refresh_all()
-			elif RANGE_CATS.has(current_tool):
+			elif RANGE_TYPES.has(current_tool):
 				_mode = "range"
 				_range_start = w
 				_range_end = w
@@ -998,6 +1025,8 @@ func _draw_canvas() -> void:
 		_draw_ground(g)
 	for l in level["ledges"]:
 		_draw_ledge(l)
+	for sl in level["slopes"]:
+		_draw_slope(sl)
 	for s in level["spawners"]:
 		_draw_spawner(s)
 	for it in level["items"]:
@@ -1040,14 +1069,15 @@ func _draw_ground(g: Array) -> void:
 	var x0: float = g[0]
 	var x1: float = g[1]
 	var top: float = g[2]
-	_canvas.draw_rect(Rect2(x0, top, x1 - x0, 400), GROUND_FILL)
-	var tex := _tex(GROUND_TEX)
+	var tint := Catalog.style_tint(_style_of(g))
+	_canvas.draw_rect(Rect2(x0, top, x1 - x0, 400), GROUND_FILL * tint)
+	var tex := _tex(Catalog.GROUND_TEX)
 	var tw := tex.get_width()
 	var th := tex.get_height()
 	var x := x0
 	while x < x1:
 		var w := minf(tw, x1 - x)
-		_canvas.draw_texture_rect_region(tex, Rect2(x, top - 12, w, th), Rect2(0, 0, w, th))
+		_canvas.draw_texture_rect_region(tex, Rect2(x, top - 12, w, th), Rect2(0, 0, w, th), tint)
 		x += tw
 
 
@@ -1055,12 +1085,28 @@ func _draw_ledge(l: Array) -> void:
 	var x0: float = l[0]
 	var x1: float = l[1]
 	var top: float = l[2]
-	var tex := _tex(LEDGE_TEX)
+	var tint := Catalog.style_tint(_style_of(l))
+	var tex := _tex(Catalog.LEDGE_TEX)
 	var x := x0
 	while x < x1:
 		var w := minf(256.0, x1 - x)
-		_canvas.draw_texture_rect_region(tex, Rect2(x, top - 6, w, 30), Rect2(0, 0, w, 30))
+		_canvas.draw_texture_rect_region(tex, Rect2(x, top - 6, w, 30), Rect2(0, 0, w, 30), tint)
 		x += 256.0
+
+
+## A slope: solid body below a sloped top surface, textured like the flat ground.
+func _draw_slope(s: Array) -> void:
+	var w: float = s[2] - s[0]
+	if w < 1.0:
+		return
+	var tint := Catalog.style_tint(_style_of(s))
+	var pts := PackedVector2Array([
+		Vector2(s[0], s[1]), Vector2(s[2], s[3]),
+		Vector2(s[2], s[3] + SLOPE_DEPTH), Vector2(s[0], s[1] + SLOPE_DEPTH),
+	])
+	var uvs := PackedVector2Array([Vector2(0, 12), Vector2(w, 12), Vector2(w, 12 + SLOPE_DEPTH), Vector2(0, 12 + SLOPE_DEPTH)])
+	var colors := PackedColorArray([tint, tint, tint, tint])
+	_canvas.draw_polygon(pts, colors, uvs, _tex(Catalog.GROUND_TEX))
 
 
 func _draw_pit(p: Array) -> void:
@@ -1076,10 +1122,11 @@ func _draw_spawner(s: Array) -> void:
 
 
 func _draw_item(it: Dictionary) -> void:
-	var tex := _tex(POINT_TYPES[it["type"]]["tex"])
+	var def: Dictionary = POINT_TYPES[it["type"]]
 	var r := _item_rect(it["type"], Vector2(it["x"], it["y"]), float(it.get("scale", -1.0)))
-	var tint := Color(0.85, 0.95, 1.0) if it["type"] == "angel" else Color.WHITE
-	_canvas.draw_texture_rect(tex, r, false, tint)
+	if it.get("flip", def.get("flip", false)):
+		r = Rect2(r.position.x + r.size.x, r.position.y, -r.size.x, r.size.y)
+	_canvas.draw_texture_rect(_tex(def["tex"]), r, false, def.get("tint", Color.WHITE))
 	if it["type"] == "urn" and it.get("contents", "") != "":
 		_text(Vector2(r.position.x, r.position.y - 4), it["contents"], Color(1, 0.9, 0.4), 10)
 
@@ -1098,16 +1145,22 @@ func _draw_selection() -> void:
 
 func _draw_preview() -> void:
 	if _mode == "range":
+		var t: Dictionary = RANGE_TYPES[current_tool]
 		var a := _snap(_range_start.x)
 		var b := _snap(_range_end.x)
 		var lo := minf(a, b)
 		var span := absf(b - a)
 		var top := _snap(_range_start.y)
+		if t["cat"] == "slopes":
+			var end_y := _snap(_range_end.y)
+			_canvas.draw_polyline(PackedVector2Array([Vector2(a, top), Vector2(b, end_y)]), Color(1, 0.9, 0.2), 3.0 / zoom)
+			_text(Vector2(lo, minf(top, end_y) - 8), "%d px" % int(span), Color(1, 0.9, 0.2), 11)
+			return
 		var r: Rect2
-		match current_tool:
-			"ground", "ledge":
+		match t["cat"]:
+			"ground", "ledges":
 				r = Rect2(lo, top - 4, span, 8)
-			"pit":
+			"pits":
 				r = Rect2(lo, PIT_TOP, span, SCREEN_H - PIT_TOP)
 			_:
 				r = Rect2(lo, SPAWN_BAND_Y, span, 22)
@@ -1117,7 +1170,11 @@ func _draw_preview() -> void:
 	elif _hover and _mode == "":
 		if POINT_TYPES.has(current_tool):
 			var p := _snap_point(_mouse_world)
-			_canvas.draw_texture_rect(_tex(POINT_TYPES[current_tool]["tex"]), _item_rect(current_tool, p), false, Color(1, 1, 1, 0.45))
+			var def: Dictionary = POINT_TYPES[current_tool]
+			var r := _item_rect(current_tool, p)
+			if def.get("flip", false):
+				r = Rect2(r.position.x + r.size.x, r.position.y, -r.size.x, r.size.y)
+			_canvas.draw_texture_rect(_tex(def["tex"]), r, false, Color(1, 1, 1, 0.45))
 		elif current_tool == "start":
 			var sp := _snap_point(_mouse_world)
 			_canvas.draw_texture_rect(_tex(HERO_TEX), Rect2(sp.x - 25, sp.y - 64, 50, 64), false, Color(1, 1, 1, 0.45))

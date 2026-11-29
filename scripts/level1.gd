@@ -5,7 +5,8 @@ extends Node2D
 ## gate, the Iron Grenadier.
 
 const VIEW := Vector2(640, 360)
-const LEVEL_FILE := "res://levels/act1_graveyard.json"
+const DEFAULT_LEVEL := "res://levels/act1_graveyard.json"
+const Catalog := preload("res://scripts/level_catalog.gd")
 
 # All of the layout below is read from LEVEL_FILE by _load_level(). The file is written by the
 # level editor (scenes/level_editor.tscn). Terrain segments are [x0, x1, top_y].
@@ -16,10 +17,15 @@ var GATE_X := 6330.0                       # chapel gate at the end of the act
 var GREMLIN_TRIGGER := 4300.0              # x where the mid-boss gremlin swoops in
 var GROUND: Array = []
 var LEDGES: Array = []
+var SLOPES: Array = []                    # [x0, y0, x1, y1, style]: sloped ground
 var PITS: Array = []
 var SPAWNERS: Array = []                   # [x0, x1, kind, interval, max alive]
 var ITEMS: Array = []                      # placed objects: {type, x, y, scale, contents}
 var BLOCKERS: Array = []                   # x of solid props; zombies do not spawn inside them
+var HAS_BOSS := false                      # levels with an "arena" end with the Iron Grenadier
+var HAS_GREMLIN := false                   # levels with a "gremlin_trigger" get the mid-boss gremlin
+var LEVEL_TITLE := "ACT 1"
+var LEVEL_SUBTITLE := "NO MAN'S GRAVEYARD"
 
 var player: Player
 var cam: Camera2D
@@ -70,7 +76,7 @@ func _ready() -> void:
 
 func _intro() -> void:
 	get_tree().paused = true
-	hud.message("ACT 1" if Game.checkpoint == 0 else "READY!", "NO MAN'S GRAVEYARD" if Game.checkpoint == 0 else "")
+	hud.message(LEVEL_TITLE if Game.checkpoint == 0 else "READY!", LEVEL_SUBTITLE if Game.checkpoint == 0 else "")
 	await get_tree().create_timer(1.8, true).timeout
 	hud.message("")
 	get_tree().paused = false
@@ -190,14 +196,14 @@ func _spawn(e: Enemy, pos: Vector2) -> Enemy:
 
 
 func _ground_at(x: float) -> float:
-	for g in GROUND:
-		if x >= g[0] and x <= g[1]:
-			# don't spawn inside a tombstone
-			for t in BLOCKERS:
-				if absf(x - t) < 30:
-					return 1000.0
-			return g[2]
-	return 1000.0
+	var y := _surface_at(x)
+	if is_nan(y):
+		return 1000.0
+	# don't spawn inside a tombstone or sandbags
+	for t in BLOCKERS:
+		if absf(x - t) < 30:
+			return 1000.0
+	return y
 
 
 func _check_triggers() -> void:
@@ -206,14 +212,17 @@ func _check_triggers() -> void:
 		Game.checkpoint = 1
 		Effects.popup_text(entities, Vector2(CHECKPOINTS[1].x, 220), "CHECKPOINT", Color(0.6, 1.0, 0.7))
 		Sfx.play("armor")
-	if not _gremlin_spawned and px > GREMLIN_TRIGGER:
+	if HAS_GREMLIN and not _gremlin_spawned and px > GREMLIN_TRIGGER:
 		_gremlin_spawned = true
 		var g := Gremlin.new()
 		_spawn(g, Vector2(cam.position.x + VIEW.x / 2 + 40, 80))
 		hud.message("", "A GREMLIN SWOOPS DOWN!")
 		get_tree().create_timer(1.5).timeout.connect(func(): if not _ending: hud.message(""))
-	if not _boss_started and px > ARENA.x + 60:
+	if HAS_BOSS and not _boss_started and px > ARENA.x + 60:
 		_start_boss()
+	# levels without a boss end when the hero reaches the end of the level
+	if not HAS_BOSS and not _ending and px > LEVEL_END - 40:
+		_stage_clear()
 
 
 # ------------------------------------------------------------------ boss
@@ -342,6 +351,7 @@ func _build_terrain() -> void:
 		var x0: float = g[0]
 		var x1: float = g[1]
 		var top: float = g[2]
+		var tint := Catalog.style_tint(_style_of(g))
 		var body := StaticBody2D.new()
 		body.collision_layer = Player.L_WORLD
 		var cs := CollisionShape2D.new()
@@ -352,7 +362,7 @@ func _build_terrain() -> void:
 		body.add_child(cs)
 		add_child(body)
 		var fill := ColorRect.new()
-		fill.color = Color(0.09, 0.06, 0.05)
+		fill.color = Catalog.GROUND_FILL * tint
 		fill.position = Vector2(x0, top + 120)
 		fill.size = Vector2(x1 - x0, 200)
 		fill.z_index = 2
@@ -364,16 +374,16 @@ func _build_terrain() -> void:
 		spr.region_enabled = true
 		spr.region_rect = Rect2(x0, 0, x1 - x0, ground_tex.get_height())
 		spr.position = Vector2(x0, top - 12)
+		spr.modulate = tint
 		spr.z_index = 2
 		add_child(spr)
-		# darker cliff faces
-		for edge in [x0, x1 - 4]:
-			var face := ColorRect.new()
-			face.color = Color(0.04, 0.03, 0.03, 0.85)
-			face.position = Vector2(edge, top - 4)
-			face.size = Vector2(4, 320)
-			face.z_index = 2
-			add_child(face)
+		# darker cliff faces, only where the ground really drops away (not where it joins another piece)
+		if not _joins(x0, top, g):
+			_cliff_face(x0, top)
+		if not _joins(x1, top, g):
+			_cliff_face(x1 - 4, top)
+	for sl in SLOPES:
+		_build_slope(sl)
 	for p in PITS:
 		var mud := MudPit.new()
 		mud.x0 = p[0]
@@ -399,6 +409,7 @@ func _build_terrain() -> void:
 		s2.region_enabled = true
 		s2.region_rect = Rect2(0, 0, l[1] - l[0], 30)
 		s2.position = Vector2(l[0], l[2] - 6)
+		s2.modulate = Catalog.style_tint(_style_of(l))
 		s2.z_index = -1
 		add_child(s2)
 	# end wall
@@ -412,34 +423,99 @@ func _build_terrain() -> void:
 	add_child(wall)
 
 
-## Solid prop (tombstone, sandbags): stands on the ground at x, sprite bottom at `bottom`.
-func _solid_prop(tex_name: String, x: float, bottom: float, scale_f: float, box: Vector2) -> void:
+func _cliff_face(x: float, top: float) -> void:
+	var face := ColorRect.new()
+	face.color = Color(0.04, 0.03, 0.03, 0.85)
+	face.position = Vector2(x, top - 4)
+	face.size = Vector2(4, 320)
+	face.z_index = 2
+	add_child(face)
+
+
+## True when another piece of ground or a slope starts or ends at x at the same height,
+## i.e. the surface carries on there and no cliff face should be drawn.
+func _joins(x: float, y: float, own: Array) -> bool:
+	for g in GROUND:
+		if g != own and absf(g[2] - y) < 2.0 and (absf(g[0] - x) < 2.0 or absf(g[1] - x) < 2.0):
+			return true
+	for sl in SLOPES:
+		if absf(sl[1] - y) < 2.0 and absf(sl[0] - x) < 2.0:
+			return true
+		if absf(sl[3] - y) < 2.0 and absf(sl[2] - x) < 2.0:
+			return true
+	return false
+
+
+## Terrain rows end with their style name; older rows have none and are plain dirt.
+func _style_of(row: Array) -> String:
+	return str(row[-1]) if row.size() > 0 and row[-1] is String else "dirt"
+
+
+## A sloped piece of ground: a solid convex body below a sloped top, textured like the flat ground
+## (grass on the surface, dirt below).
+func _build_slope(sl: Array) -> void:
+	var x0: float = sl[0]
+	var y0: float = sl[1]
+	var x1: float = sl[2]
+	var y1: float = sl[3]
+	if x1 - x0 < 1.0:
+		return
+	var tint := Catalog.style_tint(_style_of(sl))
+	var depth: float = Catalog.SLOPE_DEPTH
+	var outline := PackedVector2Array([Vector2(x0, y0), Vector2(x1, y1), Vector2(x1, y1 + depth), Vector2(x0, y0 + depth)])
+	var body := StaticBody2D.new()
+	body.collision_layer = Player.L_WORLD
+	var cs := CollisionShape2D.new()
+	var shape := ConvexPolygonShape2D.new()
+	shape.points = outline
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	# texture coordinates: x runs along the slope, y starts at the ground texture's surface row (12)
+	var w := x1 - x0
+	var uvs := PackedVector2Array([Vector2(0, 12), Vector2(w, 12), Vector2(w, 12 + depth), Vector2(0, 12 + depth)])
+	var fill := Polygon2D.new()
+	fill.polygon = outline
+	fill.uv = uvs
+	fill.texture = load("res://assets/tiles/ground.png")
+	fill.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	fill.color = tint
+	fill.z_index = 2
+	add_child(fill)
+
+
+## Solid prop (tombstone, sandbags): stands on the ground at x; its sprite's bottom edge is at `bottom`.
+func _solid_prop(tex_path: String, x: float, bottom: float, scale_f: float, box: Array, flip: bool, tint: Color) -> void:
 	var top := _ground_top(x)
 	var b := StaticBody2D.new()
 	b.collision_layer = Player.L_WORLD
 	b.position = Vector2(x, top)
-	var tex: Texture2D = load("res://assets/sprites/%s.png" % tex_name)
+	var tex: Texture2D = load(tex_path)
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.scale = Vector2(scale_f, scale_f)
+	s.flip_h = flip
+	s.modulate = tint
 	s.position.y = bottom - top - tex.get_height() * scale_f / 2
 	b.add_child(s)
 	var cs := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = box
+	r.size = Vector2(box[0], box[1])
 	cs.shape = r
-	cs.position.y = -box.y / 2
+	cs.position.y = -r.size.y / 2
 	b.add_child(cs)
 	b.z_index = 1
 	add_child(b)
 
 
 ## Scenery sprite whose bottom edge sits at `bottom`.
-func _prop(tex_name: String, x: float, bottom: float, scale_f: float, z := -1) -> Sprite2D:
-	var tex: Texture2D = load("res://assets/sprites/%s.png" % tex_name)
+func _prop(tex_path: String, x: float, bottom: float, scale_f: float, z := -1, flip := false, tint := Color.WHITE) -> Sprite2D:
+	var tex: Texture2D = load(tex_path)
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.scale = Vector2(scale_f, scale_f)
+	s.flip_h = flip
+	s.modulate = tint
 	s.position = Vector2(x, bottom - tex.get_height() * scale_f / 2)
 	s.z_index = z
 	add_child(s)
@@ -447,34 +523,51 @@ func _prop(tex_name: String, x: float, bottom: float, scale_f: float, z := -1) -
 
 
 func _load_level() -> void:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEVEL_FILE))
+	var path: String = Game.level_file
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not data is Dictionary:
-		push_error("Could not load level file " + LEVEL_FILE)
+		push_error("Could not load level file " + path)
 		return
 	LEVEL_END = float(data.get("length", LEVEL_END))
 	var start: Array = data.get("player_start", [80.0, 300.0])
 	var checkpoint: Array = data.get("checkpoint", [3110.0, 300.0])
 	CHECKPOINTS = [Vector2(start[0], start[1]), Vector2(checkpoint[0], checkpoint[1])]
+	HAS_BOSS = data.has("arena")
+	HAS_GREMLIN = data.has("gremlin_trigger")
 	var arena: Array = data.get("arena", [ARENA.x, ARENA.y])
 	ARENA = Vector2(arena[0], arena[1])
+	var title: String = str(data.get("name", "ACT 1: NO MAN'S GRAVEYARD"))
+	var parts := title.split(":", true, 1)
+	LEVEL_TITLE = parts[0].strip_edges().to_upper()
+	LEVEL_SUBTITLE = parts[1].strip_edges().to_upper() if parts.size() > 1 else ""
 	GATE_X = float(data.get("chapel_gate", GATE_X))
 	GREMLIN_TRIGGER = float(data.get("gremlin_trigger", GREMLIN_TRIGGER))
 	GROUND = data.get("ground", [])
 	LEDGES = data.get("ledges", [])
+	SLOPES = data.get("slopes", [])
 	PITS = data.get("pits", [])
 	SPAWNERS = data.get("spawners", [])
 	ITEMS = data.get("items", [])
 	BLOCKERS = []
 	for it in ITEMS:
-		if it["type"] == "tombstone" or it["type"] == "sandbags":
+		if Catalog.POINT_TYPES.get(it["type"], {}).has("solid"):
 			BLOCKERS.append(it["x"])
 
 
-func _ground_top(x: float) -> float:
+## Height of the walkable surface at x (flat ground or a slope), or NAN where there is none.
+func _surface_at(x: float) -> float:
 	for g in GROUND:
 		if x >= g[0] and x <= g[1]:
-			return g[2]
-	return 300.0
+			return float(g[2])
+	for sl in SLOPES:
+		if x >= sl[0] and x <= sl[2] and sl[2] > sl[0]:
+			return lerpf(float(sl[1]), float(sl[3]), (x - sl[0]) / (sl[2] - sl[0]))
+	return NAN
+
+
+func _ground_top(x: float) -> float:
+	var y := _surface_at(x)
+	return 300.0 if is_nan(y) else y
 
 
 func _build_props() -> void:
@@ -482,19 +575,11 @@ func _build_props() -> void:
 		var type: String = it["type"]
 		var x: float = it["x"]
 		var y: float = it["y"]
-		var sc: float = it.get("scale", 1.0)
+		var def: Dictionary = Catalog.POINT_TYPES[type]
+		var sc: float = it.get("scale", def.get("scale", 1.0))
+		var flip: bool = it.get("flip", def.get("flip", false))
+		var tint: Color = def.get("tint", Color.WHITE)
 		match type:
-			"tombstone":
-				_solid_prop("pr_tombstone", x, y, sc, Vector2(36, 36))
-			"sandbags":
-				_solid_prop("pr_sandbags", x, y, sc, Vector2(50, 34))
-			"wire":
-				var spr := _prop("pr_wire", x, y, sc, 1)
-				var hz := Hazard.new()
-				hz.position = Vector2(x, _ground_top(x) - 16)
-				hz.size = Vector2(44, 26)
-				add_child(hz)
-				spr.z_index = 1
 			"crow":
 				_spawn(Crow.new(), Vector2(x, y))
 			"plant":
@@ -508,12 +593,20 @@ func _build_props() -> void:
 			"kid":
 				_spawn(ZombieKid.new(), Vector2(x, y))
 			_:
-				# scenery: tree, skulls, sign, barrel, cross, angel (checkpoint statue)
-				var prop := _prop("pr_" + type, x, y, sc)
-				if type == "angel":
-					prop.modulate = Color(0.85, 0.95, 1.0)
+				if def.has("solid"):
+					_solid_prop(def["tex"], x, y, sc, def["solid"], flip, tint)
+				else:
+					var spr := _prop(def["tex"], x, y, sc, -1, flip, tint)
+					if def.get("hazard", false):
+						# barbed wire hurts on touch
+						spr.z_index = 1
+						var hz := Hazard.new()
+						hz.position = Vector2(x, _ground_top(x) - 16)
+						hz.size = Vector2(44, 26)
+						add_child(hz)
 	# chapel gate at the end of the act
-	var gate := ChapelGate.new()
-	gate.position = Vector2(GATE_X, 300)
-	gate.z_index = -2
-	add_child(gate)
+	if HAS_BOSS:
+		var gate := ChapelGate.new()
+		gate.position = Vector2(GATE_X, 300)
+		gate.z_index = -2
+		add_child(gate)
