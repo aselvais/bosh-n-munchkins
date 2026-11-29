@@ -1,0 +1,30 @@
+"""Download the SpriteLab walk-cycle sheets generated for Bosh'n Munchkins.
+
+The game already runs without them (it falls back to a procedural bob). Once these
+files exist in assets/sprites/, the hero and zombies automatically use the real
+6-frame animations.
+
+Uses the SpriteLab auth header configured for this project's MCP server in ~/.claude.json.
+Run from the project root:  python3 tools/fetch_walk_cycles.py
+"""
+import json
+import os
+import urllib.request
+
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHEETS = {
+    "hero_armor_walk.png": "a0b12f2961a24c1baee246d9d92974cf",
+    "hero_undies_walk.png": "ab767a09e62c4829ac12c323c0246c95",
+    "zombie_soldier_walk.png": "6975f57eaa69476ebd68da0ea4e6615b",
+    "zombie_kid_run.png": "17cd10edbd234932a154474ed6eb6416",
+}
+
+cfg = json.load(open(os.path.expanduser("~/.claude.json")))
+headers = cfg["projects"][PROJECT]["mcpServers"]["spritelab"]["headers"]
+for name, sprite_id in SHEETS.items():
+    url = f"https://spritelab.dev/api/v1/sprites/{sprite_id}/download?kind=sheet"
+    data = urllib.request.urlopen(urllib.request.Request(url, headers=headers)).read()
+    out = os.path.join(PROJECT, "assets", "sprites", name)
+    with open(out, "wb") as f:
+        f.write(data)
+    print(f"saved {name} ({len(data)} bytes)")
