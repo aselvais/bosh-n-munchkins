@@ -5,36 +5,21 @@ extends Node2D
 ## gate, the Iron Grenadier.
 
 const VIEW := Vector2(640, 360)
-const LEVEL_END := 6400.0
-const ARENA := Vector2(5600, 6240)
-const CHECKPOINTS := [Vector2(80, 300), Vector2(3110, 300)]
+const LEVEL_FILE := "res://levels/act1_graveyard.json"
 
-# [x0, x1, ground top]
-const GROUND := [
-	[0, 1400, 300], [1475, 1850, 300], [1850, 2150, 325], [2150, 2400, 300],
-	[2930, 4250, 300], [4250, 4650, 262], [4650, 5150, 300], [5225, 6400, 300],
-]
-# floating one-way stone ledges [x0, x1, top]
-const LEDGES := [[2455, 2545, 268], [2610, 2700, 240], [2765, 2855, 268], [3500, 3760, 228]]
-const PITS := [[1400, 1475], [2400, 2930], [5150, 5225]]
-const TOMBSTONES := [380, 640, 1000, 1270, 1720, 4100, 4980, 5420]
-const SANDBAGS := [1600, 2240]
-const WIRE := [2000]
-const CROSSES := [760, 1160, 2320, 4470, 4880]   # each has a perched crow
-const PLANTS := [3380, 3980, 4560]
-const URNS := [[900, 300, "dagger"], [3630, 228, "torch"], [4380, 262, "armor"], [5470, 300, "armor"]]
-const DECOR := [
-	["pr_tree", 200, 1.0], ["pr_skulls", 520, 0.6], ["pr_tree", 1060, 0.9], ["pr_sign", 1355, 0.6],
-	["pr_barrel", 1540, 0.6], ["pr_barrel", 2190, 0.55], ["pr_tree", 2385, 0.9], ["pr_skulls", 3230, 0.6],
-	["pr_tree", 3300, 1.1], ["pr_tree", 4720, 1.0], ["pr_sign", 5110, 0.6], ["pr_tree", 5560, 1.1],
-	["pr_skulls", 5900, 0.7], ["pr_angel", 6290, 1.0], ["pr_angel", 6370, 1.0],
-]
-# [x0, x1, kind, interval, max alive]
-const SPAWNERS := [
-	[250, 1400, "soldier", 2.8, 3], [1475, 2400, "soldier", 3.0, 3], [1850, 2400, "kid", 3.2, 2],
-	[2930, 3500, "soldier", 2.4, 3], [3760, 4250, "soldier", 2.4, 3], [4650, 5150, "kid", 2.8, 2],
-	[4650, 5500, "soldier", 2.2, 4],
-]
+# All of the layout below is read from LEVEL_FILE by _load_level(). The file is written by the
+# level editor (scenes/level_editor.tscn). Terrain segments are [x0, x1, top_y].
+var LEVEL_END := 6400.0
+var ARENA := Vector2(5600, 6240)           # boss arena: the camera locks between these x values
+var CHECKPOINTS := [Vector2(80, 300), Vector2(3110, 300)]
+var GATE_X := 6330.0                       # chapel gate at the end of the act
+var GREMLIN_TRIGGER := 4300.0              # x where the mid-boss gremlin swoops in
+var GROUND: Array = []
+var LEDGES: Array = []
+var PITS: Array = []
+var SPAWNERS: Array = []                   # [x0, x1, kind, interval, max alive]
+var ITEMS: Array = []                      # placed objects: {type, x, y, scale, contents}
+var BLOCKERS: Array = []                   # x of solid props; zombies do not spawn inside them
 
 var player: Player
 var cam: Camera2D
@@ -55,6 +40,7 @@ var entities: Node2D
 
 
 func _ready() -> void:
+	_load_level()
 	RenderingServer.set_default_clear_color(Color(0.05, 0.04, 0.1))
 	_build_background()
 	entities = Node2D.new()
@@ -207,7 +193,7 @@ func _ground_at(x: float) -> float:
 	for g in GROUND:
 		if x >= g[0] and x <= g[1]:
 			# don't spawn inside a tombstone
-			for t in TOMBSTONES + SANDBAGS:
+			for t in BLOCKERS:
 				if absf(x - t) < 30:
 					return 1000.0
 			return g[2]
@@ -220,7 +206,7 @@ func _check_triggers() -> void:
 		Game.checkpoint = 1
 		Effects.popup_text(entities, Vector2(CHECKPOINTS[1].x, 220), "CHECKPOINT", Color(0.6, 1.0, 0.7))
 		Sfx.play("armor")
-	if not _gremlin_spawned and px > 4300:
+	if not _gremlin_spawned and px > GREMLIN_TRIGGER:
 		_gremlin_spawned = true
 		var g := Gremlin.new()
 		_spawn(g, Vector2(cam.position.x + VIEW.x / 2 + 40, 80))
@@ -426,7 +412,8 @@ func _build_terrain() -> void:
 	add_child(wall)
 
 
-func _solid_prop(tex_name: String, x: float, scale_f: float, box: Vector2) -> void:
+## Solid prop (tombstone, sandbags): stands on the ground at x, sprite bottom at `bottom`.
+func _solid_prop(tex_name: String, x: float, bottom: float, scale_f: float, box: Vector2) -> void:
 	var top := _ground_top(x)
 	var b := StaticBody2D.new()
 	b.collision_layer = Player.L_WORLD
@@ -435,7 +422,7 @@ func _solid_prop(tex_name: String, x: float, scale_f: float, box: Vector2) -> vo
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.scale = Vector2(scale_f, scale_f)
-	s.position.y = -tex.get_height() * scale_f / 2 + 4
+	s.position.y = bottom - top - tex.get_height() * scale_f / 2
 	b.add_child(s)
 	var cs := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
@@ -447,16 +434,40 @@ func _solid_prop(tex_name: String, x: float, scale_f: float, box: Vector2) -> vo
 	add_child(b)
 
 
-func _decor(tex_name: String, x: float, scale_f: float, z := -1) -> Sprite2D:
-	var top := _ground_top(x)
+## Scenery sprite whose bottom edge sits at `bottom`.
+func _prop(tex_name: String, x: float, bottom: float, scale_f: float, z := -1) -> Sprite2D:
 	var tex: Texture2D = load("res://assets/sprites/%s.png" % tex_name)
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.scale = Vector2(scale_f, scale_f)
-	s.position = Vector2(x, top - tex.get_height() * scale_f / 2 + 6)
+	s.position = Vector2(x, bottom - tex.get_height() * scale_f / 2)
 	s.z_index = z
 	add_child(s)
 	return s
+
+
+func _load_level() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEVEL_FILE))
+	if not data is Dictionary:
+		push_error("Could not load level file " + LEVEL_FILE)
+		return
+	LEVEL_END = float(data.get("length", LEVEL_END))
+	var start: Array = data.get("player_start", [80.0, 300.0])
+	var checkpoint: Array = data.get("checkpoint", [3110.0, 300.0])
+	CHECKPOINTS = [Vector2(start[0], start[1]), Vector2(checkpoint[0], checkpoint[1])]
+	var arena: Array = data.get("arena", [ARENA.x, ARENA.y])
+	ARENA = Vector2(arena[0], arena[1])
+	GATE_X = float(data.get("chapel_gate", GATE_X))
+	GREMLIN_TRIGGER = float(data.get("gremlin_trigger", GREMLIN_TRIGGER))
+	GROUND = data.get("ground", [])
+	LEDGES = data.get("ledges", [])
+	PITS = data.get("pits", [])
+	SPAWNERS = data.get("spawners", [])
+	ITEMS = data.get("items", [])
+	BLOCKERS = []
+	for it in ITEMS:
+		if it["type"] == "tombstone" or it["type"] == "sandbags":
+			BLOCKERS.append(it["x"])
 
 
 func _ground_top(x: float) -> float:
@@ -467,34 +478,42 @@ func _ground_top(x: float) -> float:
 
 
 func _build_props() -> void:
-	for d in DECOR:
-		_decor(d[0], d[1], d[2])
-	for t in TOMBSTONES:
-		_solid_prop("pr_tombstone", t, 0.7, Vector2(36, 36))
-	for s in SANDBAGS:
-		_solid_prop("pr_sandbags", s, 0.75, Vector2(50, 34))
-	for w in WIRE:
-		var spr := _decor("pr_wire", w, 0.8, 1)
-		var hz := Hazard.new()
-		hz.position = Vector2(w, _ground_top(w) - 16)
-		hz.size = Vector2(44, 26)
-		add_child(hz)
-		spr.z_index = 1
-	for c in CROSSES:
-		var cross := _decor("pr_cross", c, 0.8)
-		var crow := Crow.new()
-		_spawn(crow, Vector2(c, cross.position.y - 26))
-	for p in PLANTS:
-		_spawn(TrenchPlant.new(), Vector2(p, _ground_top(p)))
-	for u in URNS:
-		var urn := Urn.new()
-		urn.contents = u[2]
-		_spawn(urn, Vector2(u[0], u[1]))
-	# checkpoint angel
-	var angel := _decor("pr_angel", CHECKPOINTS[1].x + 20, 0.9)
-	angel.modulate = Color(0.85, 0.95, 1.0)
+	for it in ITEMS:
+		var type: String = it["type"]
+		var x: float = it["x"]
+		var y: float = it["y"]
+		var sc: float = it.get("scale", 1.0)
+		match type:
+			"tombstone":
+				_solid_prop("pr_tombstone", x, y, sc, Vector2(36, 36))
+			"sandbags":
+				_solid_prop("pr_sandbags", x, y, sc, Vector2(50, 34))
+			"wire":
+				var spr := _prop("pr_wire", x, y, sc, 1)
+				var hz := Hazard.new()
+				hz.position = Vector2(x, _ground_top(x) - 16)
+				hz.size = Vector2(44, 26)
+				add_child(hz)
+				spr.z_index = 1
+			"crow":
+				_spawn(Crow.new(), Vector2(x, y))
+			"plant":
+				_spawn(TrenchPlant.new(), Vector2(x, y))
+			"urn":
+				var urn := Urn.new()
+				urn.contents = it.get("contents", "")
+				_spawn(urn, Vector2(x, y))
+			"soldier":
+				_spawn(ZombieSoldier.new(), Vector2(x, y))
+			"kid":
+				_spawn(ZombieKid.new(), Vector2(x, y))
+			_:
+				# scenery: tree, skulls, sign, barrel, cross, angel (checkpoint statue)
+				var prop := _prop("pr_" + type, x, y, sc)
+				if type == "angel":
+					prop.modulate = Color(0.85, 0.95, 1.0)
 	# chapel gate at the end of the act
 	var gate := ChapelGate.new()
-	gate.position = Vector2(6330, 300)
+	gate.position = Vector2(GATE_X, 300)
 	gate.z_index = -2
 	add_child(gate)

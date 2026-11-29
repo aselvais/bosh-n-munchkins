@@ -77,7 +77,7 @@ scripts/
   game.gd         global state: score, lives, weapon, checkpoint, top score (autoload "Game")
   sfx.gd          synthesised sound effects and music (autoload "Sfx")
   menu.gd         title screen
-  level1.gd       Act 1: terrain, props, spawners, triggers, boss arena — layout is data at the top
+  level1.gd       Act 1: builds the level from levels/act1_graveyard.json; triggers and boss arena
   player.gd       the hero: movement, armor, throwing, death sequence
   projectile.gd   spear / dagger / torch        flame.gd   torch fire patch
   enemy.gd        base class for monsters
@@ -94,7 +94,24 @@ tools/
 docs/screenshots/ images used in this README
 ```
 
-To change the level, edit the constants at the top of `scripts/level1.gd`: `GROUND`, `LEDGES`, `PITS`, `TOMBSTONES`, `PLANTS`, `URNS`, `SPAWNERS` and so on.
+To change the level, open it in the level editor and save. The layout is in `levels/`, not in the code.
+
+### Level editor
+
+Open `scenes/level_editor.tscn` and press **F6** (Run Current Scene). Drag tiles, platforms, props and enemies from the left palette onto the canvas, or pick a tool and click. Terrain and spawn zones are drawn by dragging across the canvas. Levels are saved as JSON in `levels/`. Act 1 is there as `levels/act1_graveyard.json` and opens by default; **Fit level** (or **0**) shows the whole level, and the scrollbars, shift+wheel and trackpad scroll it.
+
+| Input | Action |
+|---|---|
+| Drag from palette | Place an object at the drop point |
+| Click / drag on canvas | Place point objects, or draw ground, ledges, mud pits and spawn zones |
+| Left-drag an object | Move it (with snapping) |
+| Right-click | Delete the object under the cursor |
+| Del / Backspace | Delete the selected object |
+| Ctrl+Z / Ctrl+S | Undo / save |
+| Wheel, +/- | Zoom (centred on the cursor) |
+| Middle-drag, shift+wheel, scrollbars | Pan |
+
+The JSON format is documented at the top of `scripts/level_editor.gd`. The game builds Act 1 from `levels/act1_graveyard.json` (see `_load_level()` in `scripts/level1.gd`), so edits you save in the editor show up when you play. The gremlin's behaviour and the boss fight are still code; the JSON holds where they happen (`gremlin_trigger`, `arena`, `chapel_gate`).
 
 ## Known rough edges
 

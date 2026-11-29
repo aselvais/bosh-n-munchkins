@@ -1,0 +1,458 @@
+{
+	"format": 1,
+	"name": "Act 1: No Man's Graveyard",
+	"length": 6400.0,
+	"player_start": [
+		80.0,
+		300.0
+	],
+	"checkpoint": [
+		3110.0,
+		300.0
+	],
+	"arena": [
+		5600.0,
+		6240.0
+	],
+	"chapel_gate": 6330.0,
+	"gremlin_trigger": 4300.0,
+	"ground": [
+		[
+			0.0,
+			1400.0,
+			300.0
+		],
+		[
+			1475.0,
+			1850.0,
+			300.0
+		],
+		[
+			1850.0,
+			2150.0,
+			325.0
+		],
+		[
+			2150.0,
+			2400.0,
+			300.0
+		],
+		[
+			2930.0,
+			4250.0,
+			300.0
+		],
+		[
+			4250.0,
+			4650.0,
+			262.0
+		],
+		[
+			4650.0,
+			5150.0,
+			300.0
+		],
+		[
+			5225.0,
+			6400.0,
+			300.0
+		]
+	],
+	"ledges": [
+		[
+			2455.0,
+			2545.0,
+			268.0
+		],
+		[
+			2610.0,
+			2700.0,
+			240.0
+		],
+		[
+			2765.0,
+			2855.0,
+			268.0
+		],
+		[
+			3500.0,
+			3760.0,
+			228.0
+		]
+	],
+	"pits": [
+		[
+			1400.0,
+			1475.0
+		],
+		[
+			2400.0,
+			2930.0
+		],
+		[
+			5150.0,
+			5225.0
+		]
+	],
+	"spawners": [
+		[
+			250.0,
+			1400.0,
+			"soldier",
+			2.8,
+			3.0
+		],
+		[
+			1475.0,
+			2400.0,
+			"soldier",
+			3.0,
+			3.0
+		],
+		[
+			1850.0,
+			2400.0,
+			"kid",
+			3.2,
+			2.0
+		],
+		[
+			2930.0,
+			3500.0,
+			"soldier",
+			2.4,
+			3.0
+		],
+		[
+			3760.0,
+			4250.0,
+			"soldier",
+			2.4,
+			3.0
+		],
+		[
+			4650.0,
+			5150.0,
+			"kid",
+			2.8,
+			2.0
+		],
+		[
+			4650.0,
+			5500.0,
+			"soldier",
+			2.2,
+			4.0
+		]
+	],
+	"items": [
+		{
+			"type": "tombstone",
+			"x": 380.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 640.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 1000.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 1270.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 1720.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 4100.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 4980.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "tombstone",
+			"x": 5420.0,
+			"y": 304.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "sandbags",
+			"x": 1600.0,
+			"y": 304.0,
+			"scale": 0.75,
+			"contents": ""
+		},
+		{
+			"type": "sandbags",
+			"x": 2240.0,
+			"y": 304.0,
+			"scale": 0.75,
+			"contents": ""
+		},
+		{
+			"type": "wire",
+			"x": 2000.0,
+			"y": 331.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "cross",
+			"x": 760.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "crow",
+			"x": 760.0,
+			"y": 252.4,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "cross",
+			"x": 1160.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "crow",
+			"x": 1160.0,
+			"y": 252.4,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "cross",
+			"x": 2320.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "crow",
+			"x": 2320.0,
+			"y": 252.4,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "cross",
+			"x": 4470.0,
+			"y": 268.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "crow",
+			"x": 4470.0,
+			"y": 214.4,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "cross",
+			"x": 4880.0,
+			"y": 306.0,
+			"scale": 0.8,
+			"contents": ""
+		},
+		{
+			"type": "crow",
+			"x": 4880.0,
+			"y": 252.4,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "plant",
+			"x": 3380.0,
+			"y": 300.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "plant",
+			"x": 3980.0,
+			"y": 300.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "plant",
+			"x": 4560.0,
+			"y": 262.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "urn",
+			"x": 900.0,
+			"y": 300.0,
+			"scale": 0.5,
+			"contents": "dagger"
+		},
+		{
+			"type": "urn",
+			"x": 3630.0,
+			"y": 228.0,
+			"scale": 0.5,
+			"contents": "torch"
+		},
+		{
+			"type": "urn",
+			"x": 4380.0,
+			"y": 262.0,
+			"scale": 0.5,
+			"contents": "armor"
+		},
+		{
+			"type": "urn",
+			"x": 5470.0,
+			"y": 300.0,
+			"scale": 0.5,
+			"contents": "armor"
+		},
+		{
+			"type": "tree",
+			"x": 200.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "skulls",
+			"x": 520.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 1060.0,
+			"y": 306.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "sign",
+			"x": 1355.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "barrel",
+			"x": 1540.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "barrel",
+			"x": 2190.0,
+			"y": 306.0,
+			"scale": 0.55,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 2385.0,
+			"y": 306.0,
+			"scale": 0.9,
+			"contents": ""
+		},
+		{
+			"type": "skulls",
+			"x": 3230.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 3300.0,
+			"y": 306.0,
+			"scale": 1.1,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 4720.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "sign",
+			"x": 5110.0,
+			"y": 306.0,
+			"scale": 0.6,
+			"contents": ""
+		},
+		{
+			"type": "tree",
+			"x": 5560.0,
+			"y": 306.0,
+			"scale": 1.1,
+			"contents": ""
+		},
+		{
+			"type": "skulls",
+			"x": 5900.0,
+			"y": 306.0,
+			"scale": 0.7,
+			"contents": ""
+		},
+		{
+			"type": "angel",
+			"x": 6290.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "angel",
+			"x": 6370.0,
+			"y": 306.0,
+			"scale": 1.0,
+			"contents": ""
+		},
+		{
+			"type": "angel",
+			"x": 3130.0,
+			"y": 306.0,
+			"scale": 0.9,
+			"contents": ""
+		}
+	]
+}
