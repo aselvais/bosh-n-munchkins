@@ -323,8 +323,19 @@ func _build_background() -> void:
 	# Far sky scroll is kept slow: over the whole level the sky travels less than one 1280px
 	# tile, and the moons of the two copies sit 896px apart, so two moons never share the screen.
 	_add_parallax_layer("res://assets/bg/level1_far.png", 0.10, -30)
+	# three cloud decks between the sky and the hills. Higher decks slide slower with the
+	# camera and drift slower on the wind, so they read as separate layers of cloud.
+	_add_cloud_layer(0.03, -29, 20.0, 110.0, 2.5, 260.0, 0.52, 0.45, 1.0)
+	_add_cloud_layer(0.07, -28, 60.0, 110.0, 5.0, 180.0, 0.50, 0.60, 2.0)
+	_add_cloud_layer(0.14, -27, 110.0, 70.0, 9.0, 120.0, 0.60, 0.50, 3.0)
 	_add_parallax_layer("res://assets/bg/level1_mid.png", 0.35, -25)
 	_add_parallax_layer("res://assets/bg/level1_near.png", 0.65, -22)
+	# shader mist hugging the ground, in front of the hero's feet but behind the foreground
+	var fog := FogLayer.new()
+	fog.size = Vector2(LEVEL_END, 150)
+	fog.position = Vector2(0, 215)
+	fog.z_index = 3
+	add_child(fog)
 
 
 func _add_parallax_layer(path: String, scroll_x: float, z: int) -> void:
@@ -343,24 +354,24 @@ func _add_parallax_layer(path: String, scroll_x: float, z: int) -> void:
 		bg.flip_h = i == 0
 		px.add_child(bg)
 	add_child(px)
-	# drifting ground fog
-	var fog := CPUParticles2D.new()
-	fog.z_index = -5
-	fog.amount = 40
-	fog.lifetime = 12.0
-	fog.preprocess = 12.0
-	fog.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	fog.emission_rect_extents = Vector2(LEVEL_END / 2, 30)
-	fog.position = Vector2(LEVEL_END / 2, 280)
-	fog.direction = Vector2(1, 0)
-	fog.spread = 10
-	fog.gravity = Vector2.ZERO
-	fog.initial_velocity_min = 4
-	fog.initial_velocity_max = 12
-	fog.scale_amount_min = 30
-	fog.scale_amount_max = 60
-	fog.color = Color(0.6, 0.65, 0.8, 0.06)
-	add_child(fog)
+
+
+## One deck of procedural clouds inside a Parallax2D (scroll_x = how much it slides with the camera).
+func _add_cloud_layer(scroll_x: float, z: int, top: float, height: float, drift: float,
+		cloud_scale: float, coverage: float, opacity: float, seed_value: float) -> void:
+	var px := Parallax2D.new()
+	px.scroll_scale = Vector2(scroll_x, 0.0)
+	px.z_index = z
+	var deck := CloudLayer.new()
+	deck.position = Vector2(0, top)
+	deck.band_height = height
+	deck.drift = drift
+	deck.cloud_scale = cloud_scale
+	deck.coverage = coverage
+	deck.opacity = opacity
+	deck.seed_value = seed_value
+	px.add_child(deck)
+	add_child(px)
 
 
 func _build_terrain() -> void:
