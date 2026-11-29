@@ -311,9 +311,10 @@ func _build_palette() -> Control:
 		header.flat = true
 		header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		header.clip_text = true
-		header.text = "[-] " + section[0]
+		header.text = "[+] " + section[0]
 		header.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
 		var body := VBoxContainer.new()
+		body.visible = false  # categories start collapsed
 		header.pressed.connect(_toggle_section.bind(body, header, section[0]))
 		col.add_child(header)
 		col.add_child(body)

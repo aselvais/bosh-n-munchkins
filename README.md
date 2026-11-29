@@ -98,6 +98,10 @@ To change the level, open it in the level editor and save. The layout is in `lev
 
 ### Level editor
 
+![Level editor](docs/screenshots/06-level-editor.png)
+
+The editor builds levels by placing things on a canvas. Its left panel lists every element, grouped into categories (Terrain, Spawn zones, Enemies, Props, Scenery, Items, Other). Click a category header to open or close it. The right panel shows the selected object and lets you fine-tune its position or an urn's contents. The status bar shows the current tool, zoom level, cursor position and whether the level has unsaved changes.
+
 Open `scenes/level_editor.tscn` and press **F6** (Run Current Scene). Drag tiles, platforms, props and enemies from the left palette onto the canvas, or pick a tool and click. Terrain and spawn zones are drawn by dragging across the canvas. Levels are saved as JSON in `levels/`. Act 1 is there as `levels/act1_graveyard.json` and opens by default; **Fit level** (or **0**) shows the whole level, and the scrollbars, shift+wheel and trackpad scroll it.
 
 | Input | Action |
