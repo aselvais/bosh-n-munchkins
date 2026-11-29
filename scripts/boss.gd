@@ -32,8 +32,8 @@ func activate() -> void:
 	health_changed.emit(hp, MAX_HP)
 
 
-func hit(dmg: int) -> void:
-	super.hit(dmg)
+func hit(dmg: int, kick := 1.0) -> void:
+	super.hit(dmg, kick)
 	health_changed.emit(maxi(hp, 0), MAX_HP)
 
 

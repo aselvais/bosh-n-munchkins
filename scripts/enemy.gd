@@ -82,12 +82,15 @@ func can_be_hit() -> bool:
 	return active and hp > 0
 
 
-func hit(dmg: int) -> void:
+## kick: how hard the weapon hits (0 = no screen shake). Scales the camera jolt.
+func hit(dmg: int, kick := 1.0) -> void:
 	if hp <= 0:
 		return
 	hp -= dmg
 	_flash = 0.08
 	Sfx.play("hit")
+	if kick > 0.0 and level and level.has_method("shake"):
+		level.shake(2.0 + 4.0 * kick, 0.12 + 0.1 * kick)
 	if hp <= 0:
 		die()
 

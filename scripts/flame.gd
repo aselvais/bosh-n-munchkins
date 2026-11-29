@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 			var e = a.get_meta("enemy")
 			if is_instance_valid(e) and e.can_be_hit() and _hit_cd.get(e, 0.0) <= _t:
 				_hit_cd[e] = _t + 0.4
-				e.hit(1)
+				e.hit(1, 0.4)
 	if life <= 0.0:
 		queue_free()
 

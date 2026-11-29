@@ -32,8 +32,9 @@ var cam: Camera2D
 var hud: Hud
 var time_left := Game.LEVEL_TIME
 var _spawn_t := {}
-var _shake := 0.0
-var _shake_t := 0.0
+var _shake := 0.0      # peak offset in pixels
+var _shake_t := 0.0    # time left
+var _shake_dur := 0.001
 var _cam_min := 0.0
 var _cam_max := LEVEL_END
 var _gremlin_spawned := false
@@ -60,6 +61,7 @@ func _ready() -> void:
 	player.z_index = 1
 	entities.add_child(player)
 	player.died.connect(_on_player_died)
+	player.hit_taken.connect(func(s: float) -> void: shake(4.0 + 6.0 * s, 0.25 + 0.2 * s))
 	_build_props()
 
 	cam = Camera2D.new()
@@ -141,7 +143,10 @@ func _update_camera(delta: float) -> void:
 	cam.position.y = VIEW.y / 2
 	if _shake_t > 0.0:
 		_shake_t -= delta
-		cam.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))
+		# quadratic falloff: a hard jolt that settles quickly
+		var k := maxf(_shake_t, 0.0) / _shake_dur
+		var amp := _shake * k * k
+		cam.offset = Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
 	else:
 		cam.offset = Vector2.ZERO
 	# keep the hero inside the camera's left edge, arcade style
@@ -150,8 +155,14 @@ func _update_camera(delta: float) -> void:
 		player.global_position.x = left
 
 
+## Jolts the camera. A new shake only replaces the running one if it is stronger right now,
+## so a small hit cannot cancel a bigger one.
 func shake(amount: float, dur: float) -> void:
+	var current := _shake * (maxf(_shake_t, 0.0) / _shake_dur) ** 2
+	if _shake_t > 0.0 and current > amount:
+		return
 	_shake = amount
+	_shake_dur = dur
 	_shake_t = dur
 
 
@@ -307,17 +318,25 @@ func _on_player_died() -> void:
 # ------------------------------------------------------------------ building
 
 func _build_background() -> void:
+	# Three layers cut from level1_bg.png by tools/split_bg_layers.py. Each scrolls at its
+	# own speed: the sky barely moves, the hills drift, the dead trees slide past fastest.
+	# Far sky scroll is kept slow: over the whole level the sky travels less than one 1280px
+	# tile, and the moons of the two copies sit 896px apart, so two moons never share the screen.
+	_add_parallax_layer("res://assets/bg/level1_far.png", 0.10, -30)
+	_add_parallax_layer("res://assets/bg/level1_mid.png", 0.35, -25)
+	_add_parallax_layer("res://assets/bg/level1_near.png", 0.65, -22)
+
+
+func _add_parallax_layer(path: String, scroll_x: float, z: int) -> void:
 	var px := Parallax2D.new()
-	# Slow scroll: over the whole level the sky travels less than one 1280px tile, and the
-	# moons of the two copies sit 896px apart, so two moons can never be on screen together.
-	px.scroll_scale = Vector2(0.1, 0.0)
+	px.scroll_scale = Vector2(scroll_x, 0.0)
 	px.repeat_size = Vector2(1280, 0)
 	px.repeat_times = 3
-	px.z_index = -20
+	px.z_index = z
 	# mirrored + normal copy side by side so the repeat has no visible seam
 	for i in 2:
 		var bg := Sprite2D.new()
-		bg.texture = load("res://assets/bg/level1_bg.png")
+		bg.texture = load(path)
 		bg.centered = false
 		bg.scale = Vector2(VIEW.x / bg.texture.get_width(), VIEW.y / bg.texture.get_height())
 		bg.position.x = i * VIEW.x

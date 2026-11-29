@@ -5,12 +5,16 @@ extends CharacterBody2D
 
 signal died
 signal armor_changed(armored: bool)
+## Emitted whenever Sir Bosh is hit; strength is 0..1 (armor hit < killing blow).
+signal hit_taken(strength: float)
 
-const SPEED := 115.0
+const SPEED := 172.5   # 50% faster than the original 115
 const JUMP_V := -405.0
 const GRAVITY := 1000.0
 const MAX_SHOTS := 3
 const FIRE_COOLDOWN := 0.22
+const LAND_T := 0.14        # seconds the landing squash lasts
+const AIR_ANIM_DELAY := 0.12  # off the floor this long before the jump pose shows
 
 # collision bits
 const L_WORLD := 1
@@ -31,6 +35,9 @@ var fire_cd := 0.0
 var throw_t := 0.0
 var jump_dir := 0.0
 var walk_t := 0.0
+var land_t := 0.0        # > 0 while the landing squash is playing
+var was_grounded := true
+var air_t := 0.0         # seconds spent off the floor; the jump pose waits for AIR_ANIM_DELAY
 var level: Node = null   # set by level, used for spawning
 var god_mode := false    # debug builds only (F3)
 
@@ -48,11 +55,13 @@ func _ready() -> void:
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = Game.make_frames("hero", {
 		"idle_armor": {"tex": "res://assets/sprites/hero_armor.png"},
-		"walk_armor": {"tex": "res://assets/sprites/hero_armor.png", "sheet": "res://assets/sprites/hero_armor_walk.png", "frames": 6, "fps": 10},
+		"walk_armor": {"tex": "res://assets/sprites/hero_armor.png", "sheet": "res://assets/sprites/hero_armor_walk8.png", "frames": 8, "fps": 18},
 		"throw_armor": {"tex": "res://assets/sprites/hero_armor_throw.png"},
 		"crouch_armor": {"tex": "res://assets/sprites/hero_armor_crouch.png"},
 		"idle_undies": {"tex": "res://assets/sprites/hero_undies.png"},
-		"walk_undies": {"tex": "res://assets/sprites/hero_undies.png", "sheet": "res://assets/sprites/hero_undies_walk.png", "frames": 6, "fps": 10},
+		"walk_undies": {"tex": "res://assets/sprites/hero_undies.png", "sheet": "res://assets/sprites/hero_undies_walk8.png", "frames": 8, "fps": 18},
+		"jump_armor": {"tex": "res://assets/sprites/hero_armor_jump.png"},
+		"jump_undies": {"tex": "res://assets/sprites/hero_undies_jump.png"},
 		"skeleton": {"tex": "res://assets/sprites/hero_skeleton.png"},
 		"bones": {"tex": "res://assets/sprites/hero_bones.png"},
 	})
@@ -125,6 +134,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_set_crouch_shape(crouching)
 	_check_overlaps()
+	var grounded := is_on_floor()
+	if grounded and not was_grounded:
+		land_t = LAND_T
+	was_grounded = grounded
+	air_t = 0.0 if grounded else air_t + delta
 	_update_anim(delta)
 
 	if global_position.y > 420.0:
@@ -144,11 +158,13 @@ func _set_crouch_shape(c: bool) -> void:
 func _update_anim(delta := 0.0) -> void:
 	var suffix := "_armor" if armored else "_undies"
 	var anim := "idle"
-	if crouching and armored:
+	if air_t > AIR_ANIM_DELAY:
+		anim = "jump"
+	elif crouching and armored:
 		anim = "crouch"
 	elif throw_t > 0.0 and armored:
 		anim = "throw"
-	elif is_on_floor() and absf(velocity.x) > 1.0:
+	elif absf(velocity.x) > 1.0:
 		anim = "walk"
 	var full := anim + suffix
 	if sprite.animation != full:
@@ -167,8 +183,20 @@ func _update_anim(delta := 0.0) -> void:
 		sprite.position.y = -22
 	if throw_t > 0.0 and not armored:
 		sprite.position.x = facing * 4.0
-	if not is_on_floor():
-		sprite.rotation = 0.0
+
+	# Jump: the drawn jump frames carry the pose. Landing adds a short squash.
+	if land_t > 0.0:
+		land_t = maxf(0.0, land_t - delta)
+	if anim == "jump":
+		# the jump frames are a different size: centre them on the same floor line
+		var jh := float(sprite.sprite_frames.get_frame_texture(full, 0).get_height())
+		sprite.position.y = -jh * 0.5
+	elif land_t > 0.0:
+		var sy := 1.0 - 0.2 * (land_t / LAND_T)
+		sprite.scale = Vector2(2.0 - sy, sy)   # keep the volume roughly constant
+		# the sprite is centred on its origin: keep the feet on the ground while it squashes
+		var h := float(sprite.sprite_frames.get_frame_texture(full, 0).get_height())
+		sprite.position.y = -h * sy * 0.5
 
 
 func _fire() -> void:
@@ -222,7 +250,9 @@ func take_hit(from_x: float) -> void:
 		Sfx.play("hurt")
 		_spawn_armor_bits()
 		_update_anim()
+		hit_taken.emit(0.5)
 	else:
+		hit_taken.emit(1.0)
 		die()
 
 

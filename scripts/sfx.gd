@@ -34,13 +34,26 @@ func play(sound_name: String, pitch := 1.0) -> void:
 			return
 
 
+## Tracks that come from recorded files (Suno). Anything else is synthesised below.
+const MUSIC_FILES := {
+	"level": "res://assets/music/level1.mp3",
+	"menu": "res://assets/music/menu.mp3",
+}
+
+
 func play_music(track: String) -> void:
 	if not _tracks.has(track):
-		_tracks[track] = _render_track(track)
+		_tracks[track] = _load_music_file(track) if MUSIC_FILES.has(track) else _render_track(track)
 	if _music.stream == _tracks[track] and _music.playing:
 		return
 	_music.stream = _tracks[track]
 	_music.play()
+
+
+func _load_music_file(track: String) -> AudioStream:
+	var stream := load(MUSIC_FILES[track]) as AudioStreamMP3
+	stream.loop = true
+	return stream
 
 
 func stop_music() -> void:

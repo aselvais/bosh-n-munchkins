@@ -15,6 +15,8 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = {
     "hero_armor_walk.png": "a0b12f2961a24c1baee246d9d92974cf",
     "hero_undies_walk.png": "ab767a09e62c4829ac12c323c0246c95",
+    "hero_armor_walk8.png": "4c13c2ae7c4344f59b5782edb97af1ea",   # 8-frame two-leg walk
+    "hero_undies_walk8.png": "8275c56f40414ad1a9ea2ce88427dd95",  # 8-frame two-leg walk
     "zombie_soldier_walk.png": "6975f57eaa69476ebd68da0ea4e6615b",
     "zombie_kid_run.png": "17cd10edbd234932a154474ed6eb6416",
 }

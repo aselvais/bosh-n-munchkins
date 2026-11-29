@@ -7,14 +7,15 @@ var dir := 1
 var vel := Vector2.ZERO
 var grav := 0.0
 var damage := 1
+var kick := 1.0         # screen-shake strength on hit, from DATA
 var life := 1.2
 var sprite: Sprite2D
 var _done := false
 
 const DATA := {
-	"spear": {"tex": "res://assets/sprites/pk_spear.png", "speed": 300.0, "scale": 0.5, "damage": 2},
-	"dagger": {"tex": "res://assets/sprites/pk_dagger.png", "speed": 430.0, "scale": 0.42, "damage": 1},
-	"torch": {"tex": "res://assets/sprites/pk_torch.png", "speed": 190.0, "scale": 0.42, "damage": 2},
+	"spear": {"tex": "res://assets/sprites/pk_spear.png", "speed": 300.0, "scale": 0.5, "damage": 2, "kick": 1.0},
+	"dagger": {"tex": "res://assets/sprites/pk_dagger.png", "speed": 430.0, "scale": 0.42, "damage": 1, "kick": 0.5},
+	"torch": {"tex": "res://assets/sprites/pk_torch.png", "speed": 190.0, "scale": 0.42, "damage": 2, "kick": 1.8},
 }
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	collision_mask = Player.L_ENEMY | Player.L_WORLD
 	var d: Dictionary = DATA[kind]
 	damage = d["damage"]
+	kick = d["kick"]
 	vel = Vector2(dir * d["speed"], 0.0)
 	sprite = Sprite2D.new()
 	sprite.texture = load(d["tex"])
@@ -63,7 +65,7 @@ func _on_area(a: Area2D) -> void:
 		return
 	var e = a.get_meta("enemy")
 	if is_instance_valid(e) and e.can_be_hit():
-		e.hit(damage)
+		e.hit(damage, kick)
 		Effects.spark(get_parent(), global_position)
 		if kind == "torch":
 			_flame()
