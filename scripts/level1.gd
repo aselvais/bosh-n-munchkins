@@ -30,6 +30,7 @@ var LEVEL_SUBTITLE := "NO MAN'S GRAVEYARD"
 var player: Player
 var cam: Camera2D
 var hud: Hud
+var touch: TouchControls
 var time_left := Game.LEVEL_TIME
 var _spawn_t := {}
 var _shake := 0.0      # peak offset in pixels
@@ -42,6 +43,7 @@ var _boss: GrenadierBoss
 var _boss_started := false
 var _arena_walls: Array[Node] = []
 var _ending := false
+var _intro_done := false
 var _paused_label := false
 var entities: Node2D
 
@@ -72,6 +74,11 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.update(time_left)
+	hud.pause_pressed.connect(_on_pause_pressed)
+	hud.quit_pressed.connect(_on_quit_pressed)
+	touch = TouchControls.new()
+	touch.set_enabled(Game.touch_controls)
+	add_child(touch)
 	_intro()
 	Sfx.play_music("level")
 
@@ -82,16 +89,24 @@ func _intro() -> void:
 	await get_tree().create_timer(1.8, true).timeout
 	hud.message("")
 	get_tree().paused = false
+	_intro_done = true
+
+
+## The pause keys are read by the HUD, which keeps running while the tree is paused.
+func _on_pause_pressed() -> void:
+	if _ending or not _intro_done:
+		return
+	get_tree().paused = not get_tree().paused
+	hud.message("PAUSE" if get_tree().paused else "", "ESC to resume  -  Q to quit" if get_tree().paused else "")
+
+
+func _on_quit_pressed() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 
 func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("pause") and not _ending:
-		get_tree().paused = not get_tree().paused
-		hud.message("PAUSE" if get_tree().paused else "", "ESC to resume  -  Q to quit" if get_tree().paused else "")
 	if get_tree().paused:
-		if Input.is_key_pressed(KEY_Q):
-			get_tree().paused = false
-			get_tree().change_scene_to_file("res://scenes/menu.tscn")
 		return
 	if OS.is_debug_build():
 		_debug_keys()

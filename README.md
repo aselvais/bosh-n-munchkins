@@ -60,6 +60,8 @@ The game currently has a title menu and one complete level, **Act 1: "No Man's G
 | Throw | X / J / Ctrl | X (left button) |
 | Pause | Esc (then Q to quit to the menu) | Start |
 
+On phones and tablets the game shows on-screen buttons (left/right/up on the left, duck, fire and jump on the right, and a pause button at the top right). They are on by default on mobile; the **ON-SCREEN CONTROLS** option on the title menu turns them on or off.
+
 In debug builds only: **F2** warps 600 px forward, **F3** toggles invincibility, **F4** kills the hero.
 
 ## Running it

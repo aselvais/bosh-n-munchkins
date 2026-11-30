@@ -12,6 +12,10 @@ var weapon_icon: TextureRect
 var boss_bar: ProgressBar
 var boss_name: Label
 
+## Pause keys, read here because the level stops processing while the game is paused.
+signal pause_pressed
+signal quit_pressed
+
 
 func _ready() -> void:
 	layer = 10
@@ -72,6 +76,13 @@ func _label(pos: Vector2, size: int, align: int, width := 300.0) -> Label:
 	l.add_theme_constant_override("outline_size", 4)
 	add_child(l)
 	return l
+
+
+func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("pause"):
+		pause_pressed.emit()
+	elif get_tree().paused and Input.is_key_pressed(KEY_Q):
+		quit_pressed.emit()
 
 
 func update(time_left: float) -> void:

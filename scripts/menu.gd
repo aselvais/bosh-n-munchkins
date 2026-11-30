@@ -2,8 +2,11 @@ extends Control
 ## Title screen: SpriteLab title logo over a haunted battlefield, menu, top score,
 ## and a little parade of the hero being chased by the undead along the bottom.
 
-var ITEMS := ["START GAME", "LEVEL", "CONTROLS", "QUIT"]
+var ITEMS := ["START GAME", "LEVEL", "ON-SCREEN CONTROLS", "CONTROLS", "QUIT"]
 const LEVEL_ITEM := 1
+const TOUCH_ITEM := 2
+const CONTROLS_ITEM := 3
+const QUIT_ITEM := 4
 const LEVELS_DIR := "res://levels"
 
 var level_paths: Array[String] = []   # every level file in res://levels, sorted
@@ -13,6 +16,7 @@ var sel := 0
 var item_labels: Array[Label] = []
 var cursor: Sprite2D
 var controls_panel: Panel
+var touch_pad: TouchControls
 var press_l: Label
 var started := false
 var _t := 0.0
@@ -31,17 +35,20 @@ func _ready() -> void:
 	bg.size = Vector2(640, 360)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.25)
 	shade.size = Vector2(640, 360)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE  # taps must reach the menu itself
 	add_child(shade)
 
 	# title logo (generated with SpriteLab), framed like an old cabinet marquee
 	var frame := Panel.new()
 	frame.position = Vector2(76, 10)
 	frame.size = Vector2(488, 186)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0)
 	sb.border_color = Color(0.55, 0.08, 0.08)
@@ -57,16 +64,18 @@ func _ready() -> void:
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	logo.clip_contents = true
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(logo)
 
 	var tag := _label("A GHOULISH ARCADE ADVENTURE", Vector2(0, 200), 10, Color(0.75, 0.8, 0.9))
 
-	press_l = _label("PRESS ENTER", Vector2(0, 236), 16, Color(1, 0.85, 0.3))
+	press_l = _label("TAP TO START" if _is_touch_device() else "PRESS ENTER", Vector2(0, 236), 16, Color(1, 0.85, 0.3))
 	for i in ITEMS.size():
-		var l := _label(ITEMS[i], Vector2(0, 222 + i * 20), 14, Color.WHITE)
+		var l := _label(ITEMS[i], Vector2(0, 216 + i * 17), 14, Color.WHITE)
 		l.visible = false
 		item_labels.append(l)
 	_update_level_label()
+	_update_touch_label()
 	cursor = Sprite2D.new()
 	cursor.texture = load("res://assets/sprites/pk_spear.png")
 	cursor.scale = Vector2(0.32, 0.32)
@@ -74,10 +83,16 @@ func _ready() -> void:
 	cursor.visible = false
 	add_child(cursor)
 
-	_label("TOP  %06d" % Game.hi_score, Vector2(0, 286), 10, Color(0.9, 0.9, 0.6))
+	_label("TOP  %06d" % Game.hi_score, Vector2(0, 310), 10, Color(0.9, 0.9, 0.6))
 	_label("(C) 2026  BOSH'N MUNCHKINS TEAM", Vector2(0, 344), 8, Color(0.6, 0.6, 0.7))
 	_build_controls_panel()
 	_build_parade()
+	# on-screen buttons, so a phone can navigate this menu too (no JUMP-to-pause button here)
+	touch_pad = TouchControls.new()
+	touch_pad.show_pause = false
+	touch_pad.set_enabled(Game.touch_controls)
+	touch_pad.action_pressed.connect(_unhandled_input)
+	add_child(touch_pad)
 
 
 ## Lists the level files so the menu can offer them. The title is the part of the level's name before ":".
@@ -116,6 +131,17 @@ func _cycle_level(step: int) -> void:
 	Sfx.play("select")
 
 
+func _update_touch_label() -> void:
+	item_labels[TOUCH_ITEM].text = "[X] ON-SCREEN CONTROLS" if Game.touch_controls else "[  ] ON-SCREEN CONTROLS"
+
+
+func _toggle_touch_controls() -> void:
+	Game.set_touch_controls(not Game.touch_controls)
+	touch_pad.set_enabled(Game.touch_controls)
+	_update_touch_label()
+	Sfx.play("select")
+
+
 func _label(text: String, pos: Vector2, size: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -133,6 +159,7 @@ func _label(text: String, pos: Vector2, size: int, col: Color) -> Label:
 func _build_controls_panel() -> void:
 	controls_panel = Panel.new()
 	controls_panel.position = Vector2(130, 30)
+	controls_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	controls_panel.size = Vector2(380, 300)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.03, 0.08, 0.95)
@@ -212,17 +239,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not started:
 		if event.is_action("ui_accept") or event.is_action("jump") or event.is_action("fire"):
-			started = true
-			press_l.visible = false
-			for l in item_labels:
-				l.visible = true
-			cursor.visible = true
-			Sfx.play("select")
+			_start_menu()
 		return
 	if sel == LEVEL_ITEM and (event.is_action("ui_left") or event.is_action("move_left")):
 		_cycle_level(-1)
 	elif sel == LEVEL_ITEM and (event.is_action("ui_right") or event.is_action("move_right")):
 		_cycle_level(1)
+	elif sel == TOUCH_ITEM and (event.is_action("ui_left") or event.is_action("move_left") or event.is_action("ui_right") or event.is_action("move_right")):
+		_toggle_touch_controls()
 	elif event.is_action("ui_up") or event.is_action("move_up"):
 		sel = (sel + ITEMS.size() - 1) % ITEMS.size()
 		Sfx.play("select")
@@ -230,16 +254,73 @@ func _unhandled_input(event: InputEvent) -> void:
 		sel = (sel + 1) % ITEMS.size()
 		Sfx.play("select")
 	elif event.is_action("ui_accept") or event.is_action("jump") or event.is_action("fire"):
-		Sfx.play("armor")
-		match sel:
-			0:
-				if not level_paths.is_empty():
-					Game.level_file = level_paths[level_index]
-				Game.new_game()
-				get_tree().change_scene_to_file("res://scenes/level1.tscn")
-			LEVEL_ITEM:
-				_cycle_level(1)
-			2:
-				controls_panel.visible = true
-			3:
-				get_tree().quit()
+		_activate_selected()
+
+
+func _start_menu() -> void:
+	started = true
+	press_l.visible = false
+	for l in item_labels:
+		l.visible = true
+	cursor.visible = true
+	Sfx.play("select")
+
+
+func _activate_selected() -> void:
+	Sfx.play("armor")
+	match sel:
+		0:
+			if not level_paths.is_empty():
+				Game.level_file = level_paths[level_index]
+			Game.new_game()
+			get_tree().change_scene_to_file("res://scenes/level1.tscn")
+		LEVEL_ITEM:
+			_cycle_level(1)
+		TOUCH_ITEM:
+			_toggle_touch_controls()
+		CONTROLS_ITEM:
+			controls_panel.visible = true
+		QUIT_ITEM:
+			get_tree().quit()
+
+
+## Touch screens: tap PRESS ENTER to start, and tap a menu entry to select and use it.
+## Taps only count on a touch device; with a mouse on desktop the keyboard is still the way in.
+func _gui_input(event: InputEvent) -> void:
+	# a click that Godot made from a finger always counts, whatever the device reports about itself
+	if event.device != InputEvent.DEVICE_ID_EMULATION and not _is_touch_device():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_tap(event.position)
+		accept_event()
+
+
+func _is_touch_device() -> bool:
+	return DisplayServer.is_touchscreen_available() or TouchControls.is_mobile()
+
+
+func _tap(p: Vector2) -> void:
+	if controls_panel.visible:
+		controls_panel.visible = false
+		Sfx.play("select")
+		return
+	if not started:
+		# anywhere on the screen counts: the prompt blinks, so its own text is not a reliable target
+		_start_menu()
+		return
+	for i in item_labels.size():
+		if _label_hit(item_labels[i], p):
+			sel = i
+			Sfx.play("select")
+			_activate_selected()
+			return
+
+
+## True when the point is on the text of a visible menu label (the label itself spans the whole width).
+func _label_hit(l: Label, p: Vector2) -> bool:
+	if not l.is_visible_in_tree():
+		return false
+	var font_size := l.get_theme_font_size("font_size")
+	var text_w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var hit := Rect2(320.0 - text_w / 2.0 - 10.0, l.position.y, text_w + 20.0, l.size.y)
+	return hit.has_point(p)

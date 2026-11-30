@@ -12,6 +12,7 @@ var weapon := "spear"
 var checkpoint := 0          # 0 = level start, 1 = mid-level angel statue
 var level_file := "res://levels/act1_graveyard.json"   # level played by level1.tscn
 var player_shots := 0        # live player projectiles (max 3 on screen)
+var touch_controls := false  # on-screen buttons; the menu option, on by default on mobile
 
 var _frame_cache := {}
 
@@ -36,15 +37,23 @@ func add_score(n: int) -> void:
 		_save()
 
 
+func set_touch_controls(on: bool) -> void:
+	touch_controls = on
+	_save()
+
+
 func _load() -> void:
+	touch_controls = TouchControls.is_mobile()
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		hi_score = int(cfg.get_value("scores", "hi", hi_score))
+		touch_controls = bool(cfg.get_value("settings", "touch_controls", touch_controls))
 
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("scores", "hi", hi_score)
+	cfg.set_value("settings", "touch_controls", touch_controls)
 	cfg.save(SAVE_PATH)
 
 
