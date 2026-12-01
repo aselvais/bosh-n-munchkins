@@ -1,6 +1,8 @@
 class_name Hud
 extends CanvasLayer
 ## Arcade HUD: score, top score, timer, lives, current weapon, boss health and big centre messages.
+## Score, top score and timer keep the plain font so the numbers read at a glance;
+## the centre messages (level title, pause, game over...) and the boss name use the gothic pixel font.
 
 var score_l: Label
 var top_l: Label
@@ -23,9 +25,9 @@ func _ready() -> void:
 	score_l = _label(Vector2(10, 6), 12, HORIZONTAL_ALIGNMENT_LEFT)
 	top_l = _label(Vector2(220, 6), 12, HORIZONTAL_ALIGNMENT_CENTER, 200)
 	time_l = _label(Vector2(470, 6), 12, HORIZONTAL_ALIGNMENT_RIGHT, 160)
-	msg_l = _label(Vector2(0, 130), 28, HORIZONTAL_ALIGNMENT_CENTER, 640)
+	msg_l = _label(Vector2(0, 122), 32, HORIZONTAL_ALIGNMENT_CENTER, 640, true)
 	msg_l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	sub_l = _label(Vector2(0, 170), 12, HORIZONTAL_ALIGNMENT_CENTER, 640)
+	sub_l = _label(Vector2(0, 166), 16, HORIZONTAL_ALIGNMENT_CENTER, 640, true)
 
 	lives_box = HBoxContainer.new()
 	lives_box.position = Vector2(10, 334)
@@ -48,8 +50,8 @@ func _ready() -> void:
 	weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(weapon_icon)
 
-	boss_name = _label(Vector2(170, 24), 10, HORIZONTAL_ALIGNMENT_CENTER, 300)
-	boss_name.text = "DER EISERNE GRENADIER"
+	boss_name = _label(Vector2(170, 20), 16, HORIZONTAL_ALIGNMENT_CENTER, 300, true)
+	boss_name.text = "Der Eiserne Grenadier"
 	boss_bar = ProgressBar.new()
 	boss_bar.position = Vector2(170, 40)
 	boss_bar.size = Vector2(300, 10)
@@ -66,12 +68,14 @@ func _ready() -> void:
 	show_boss(false)
 
 
-func _label(pos: Vector2, size: int, align: int, width := 300.0) -> Label:
+func _label(pos: Vector2, size: int, align: int, width := 300.0, gothic := false) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.size = Vector2(width, size + 6)
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", size)
+	if gothic:
+		l.add_theme_font_override("font", Game.pixel_font(Game.FONT_GOTHIC))
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 4)
 	add_child(l)
@@ -108,8 +112,8 @@ func update(time_left: float) -> void:
 
 
 func message(text: String, sub := "") -> void:
-	msg_l.text = text
-	sub_l.text = sub
+	msg_l.text = Game.title_case(text)
+	sub_l.text = Game.title_case(sub)
 
 
 func show_boss(on: bool) -> void:

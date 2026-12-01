@@ -60,6 +60,33 @@ func _save() -> void:
 ## Builds SpriteFrames with one animation per entry.
 ## Each entry: name -> {"tex": path, "frames": n (horizontal strip), "fps": f, "loop": bool}
 ## If "sheet" is given and the file exists it is used, otherwise "tex" (single frame).
+## The game's pixel fonts, with smoothing off so their pixels stay sharp.
+## The blackletter is only readable in mixed case, so text using it is not written in capitals.
+const FONT_GOTHIC := "res://assets/fonts/Jacquard12-Regular.ttf"   # titles, menus, messages; crisp at 16 and 32
+const FONT_SMALL := "res://assets/fonts/Jersey10-Regular.ttf"      # small print; crisp at 10 and 20
+var _fonts := {}
+
+
+func pixel_font(path: String) -> FontFile:
+	if not _fonts.has(path):
+		var f: FontFile = load(path)
+		f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		f.hinting = TextServer.HINTING_NONE
+		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		_fonts[path] = f
+	return _fonts[path]
+
+
+## "STAGE CLEAR!" -> "Stage Clear!", for text shown in the blackletter font.
+func title_case(text: String) -> String:
+	var out := ""
+	var start := true
+	for ch in text.to_lower():
+		out += ch.to_upper() if start else ch
+		start = ch == " " or ch == "-"
+	return out
+
+
 func make_frames(key: String, anims: Dictionary) -> SpriteFrames:
 	if _frame_cache.has(key):
 		return _frame_cache[key]

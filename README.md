@@ -2,20 +2,24 @@
 
 A ghoulish side-scrolling arcade platformer in the spirit of the classic 80s knight-versus-the-undead games. Sir Bosh, a mustached knight with a spear, fights his way across a haunted World War battlefield full of zombie soldiers, zombie kids and other monsters. One hit knocks his armor off and leaves him in polka-dot boxers. A second hit turns him into a pile of bones.
 
-Built with **Godot 4.7** (GDScript). All the pixel art was generated with **SpriteLab**; music and sound effects are synthesised in code, so the project contains no audio files.
+Built with **Godot 4.7** (GDScript). All the pixel art was generated with **SpriteLab**. The music is recorded (generated with Suno) and the narrator on the title screen is recorded too; the sound effects are synthesised in code.
 
 ![Title screen](docs/screenshots/01-title.png)
 
 ## What's in the game
 
-The game currently has a title menu and one complete level, **Act 1: "No Man's Graveyard"**.
+The game has a title menu, **Act 1: "No Man's Graveyard"** (the full act, with a boss) and **Act 2: "The Bunker of Bones"**, a shorter sample level built with the level editor. Pick a level on the title menu.
+
+![Title menu](docs/screenshots/09-menu.png)
 
 | | |
 |---|---|
 | ![Graveyard, hero in boxers](docs/screenshots/02-graveyard-boxers.png) | ![Sunken village](docs/screenshots/03-sunken-village.png) |
 | Hit once: the armor is gone and the zombies keep coming. | The sunken village: helmet plants spit seeds near the checkpoint angel. |
 | ![Boss fight](docs/screenshots/04-boss.png) | ![Pile of bones](docs/screenshots/05-bones.png) |
-| The boss, Der Eiserne Grenadier, lobbing a stick grenade. | Hit twice: skeleton, then a pile of bones. |
+| The boss, Der Eiserne Grenadier, at the chapel gate, with his health bar across the top. | Hit twice: the hero collapses into a pile of bones. |
+| ![Act 2](docs/screenshots/07-act2-bunker.png) | ![On-screen controls](docs/screenshots/08-touch-controls.png) |
+| Act 2, The Bunker of Bones: iron fences, an urn and a raised ledge. | On-screen controls, shown on the desktop here; they are on by default on phones and tablets. |
 
 ### Act 1 walkthrough
 
@@ -25,6 +29,10 @@ The game currently has a title menu and one complete level, **Act 1: "No Man's G
 4. **Sunken village** – carnivorous plants growing out of rusty helmets, a raised ledge with an urn, and the angel statue checkpoint.
 5. **Hill** – a winged red gremlin mid-boss that hovers, dives and spits fireballs.
 6. **Chapel gate** – the camera locks for the fight against Der Eiserne Grenadier, a giant undead grenadier who throws grenades and stomps the ground. Beating him drops a treasure chest that clears the act.
+
+### Act 2 (sample)
+
+Act 2 is a shorter level laid out in the level editor, with slopes, ledges, pits and most of the props. It has no boss and no mid-boss yet. Like Act 1, it ends with the stage-clear screen.
 
 ### Enemies
 
@@ -60,45 +68,53 @@ The game currently has a title menu and one complete level, **Act 1: "No Man's G
 | Throw | X / J / Ctrl | X (left button) |
 | Pause | Esc (then Q to quit to the menu) | Start |
 
-On phones and tablets the game shows on-screen buttons (left/right/up on the left, duck, fire and jump on the right, and a pause button at the top right). They are on by default on mobile; the **ON-SCREEN CONTROLS** option on the title menu turns them on or off.
+On phones and tablets the game shows on-screen buttons (left/right/up on the left, duck, fire and jump on the right, and a pause button at the top right). They are on by default on mobile; the **On-Screen Controls** option on the title menu turns them on or off.
 
 In debug builds only: **F2** warps 600 px forward, **F3** toggles invincibility, **F4** kills the hero.
 
 ## Running it
 
 1. Open the project folder in Godot 4.7 or newer (`project.godot`).
-2. Press **F5** (Play). The game starts on the title screen. In debug builds the title menu also has **TEST: ACT 2**, which plays `levels/act2_bunker_of_bones.json`.
+2. Press **F5** (Play). The game starts on the title screen: press Enter (or tap) to open the menu.
+3. In the menu, **Start Game** begins the level chosen on the **Level** line (Act 1 or Act 2). **On-Screen Controls** turns the touch buttons on or off.
 
 The game renders at 640×360 and scales up to the window.
 
 ## Project layout
 
 ```
-scenes/           menu.tscn, level1.tscn (thin scenes; everything is built in code)
+scenes/           menu.tscn, level1.tscn, level_editor.tscn (thin scenes; everything is built in code)
 scripts/
-  game.gd         global state: score, lives, weapon, checkpoint, top score (autoload "Game")
-  sfx.gd          synthesised sound effects and music (autoload "Sfx")
-  menu.gd         title screen
+  game.gd         global state: score, lives, weapon, checkpoint, top score, chosen level (autoload "Game")
+  sfx.gd          synthesised sound effects, recorded music and narration (autoload "Sfx")
+  menu.gd         title screen and menu
+  touch_controls.gd  on-screen buttons for phones and tablets
   level_catalog.gd  element catalogue shared by the level editor and the game
   level_editor.gd   level editor (scenes/level_editor.tscn)
-  level1.gd       Act 1: builds the level from levels/act1_graveyard.json; triggers and boss arena
+  level1.gd       builds a level from its JSON file; triggers, camera and boss arena
   player.gd       the hero: movement, armor, throwing, death sequence
   projectile.gd   spear / dagger / torch        flame.gd   torch fire patch
   enemy.gd        base class for monsters
   zombie_soldier.gd, zombie_kid.gd, crow.gd, plant.gd, gremlin.gd, boss.gd, urn.gd
   enemy_shot.gd   seeds, fireballs, grenades and blasts
   pickup.gd, chest.gd, hazard.gd, mud_pit.gd, chapel_gate.gd, hud.gd, effects.gd
+  cloud_layer.gd, fog_layer.gd  drifting clouds and low mist (see shaders/)
+levels/           the levels as JSON: act1_graveyard.json, act2_bunker_of_bones.json
+shaders/          clouds, fog and the mud pit
 assets/
   sprites/        characters, pickups, props (SpriteLab)
   bg/             level and menu backdrops (SpriteLab)
   tiles/          ground and stone ledge textures
   ui/             title logo (SpriteLab)
+  fonts/          Jacquard 12 and Jersey 10 (SIL Open Font License; licences included)
+  music/          menu and level music (recorded)
+  voice/          title screen narration (recorded)
 tools/
   fetch_walk_cycles.py   re-downloads the walk-cycle sheets from SpriteLab
 docs/screenshots/ images used in this README
 ```
 
-To change the level, open it in the level editor and save. The layout is in `levels/`, not in the code.
+To change a level, open it in the level editor and save. The layout is in `levels/`, not in the code.
 
 ### Level editor
 
@@ -121,15 +137,16 @@ Open `scenes/level_editor.tscn` and press **F6** (Run Current Scene). Drag tiles
 | Wheel, +/- | Zoom (centred on the cursor) |
 | Middle-drag, shift+wheel, scrollbars | Pan |
 
-The JSON format is documented at the top of `scripts/level_editor.gd`. The list of placeable elements and the terrain styles are in `scripts/level_catalog.gd`, shared by the editor and the game. To add a new prop, add an entry there. The game builds Act 1 from `levels/act1_graveyard.json` (see `_load_level()` in `scripts/level1.gd`), so edits you save in the editor show up when you play. The gremlin's behaviour and the boss fight are still code; the JSON holds where they happen (`gremlin_trigger`, `arena`, `chapel_gate`).
+The JSON format is documented at the top of `scripts/level_editor.gd`. The list of placeable elements and the terrain styles are in `scripts/level_catalog.gd`, shared by the editor and the game. To add a new prop, add an entry there. The game plays the level chosen on the title menu, so edits you save in the editor show up when you play. The gremlin's behaviour and the boss fight are still code; the JSON holds where they happen (`gremlin_trigger`, `arena`, `chapel_gate`).
 
 ## Known rough edges
 
 - Only the two knights, the zombie soldier and the zombie kid have real walk cycles. The crow, plant, gremlin and boss are single sprites animated in code.
-- Act 2 ("The Bunker of Bones") is only a teaser line on the stage-clear screen.
+- Act 2 is a sample level: it has no boss or mid-boss, and finishing it still shows the "To be continued... Act 2" card because there is no Act 3 yet.
 
 ## Credits
 
 - Game design and code: built with Claude Code using the Godot AI and SpriteLab MCP servers.
 - Art: generated with [SpriteLab](https://spritelab.dev).
+- Music and narration: recorded with [Suno](https://suno.com).
 - Engine: [Godot](https://godotengine.org).

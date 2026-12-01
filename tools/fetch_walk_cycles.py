@@ -19,6 +19,7 @@ SHEETS = {
     "hero_undies_walk8.png": "8275c56f40414ad1a9ea2ce88427dd95",  # 8-frame two-leg walk
     "zombie_soldier_walk.png": "6975f57eaa69476ebd68da0ea4e6615b",
     "zombie_kid_run.png": "17cd10edbd234932a154474ed6eb6416",
+    "crow_fly.png": "b346f2a6dd7f4e40a4211bffca2c909d",            # 6-frame wing flap (title screen)
 }
 
 cfg = json.load(open(os.path.expanduser("~/.claude.json")))

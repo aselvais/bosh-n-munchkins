@@ -7,6 +7,10 @@ const RATE := 22050
 var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
+var _voice: AudioStreamPlayer
+
+const MUSIC_DB := -14.0
+const MUSIC_DUCKED_DB := -24.0   # music level while a voice line is speaking
 var _tracks := {}
 
 
@@ -18,8 +22,12 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -14.0
+	_music.volume_db = MUSIC_DB
 	add_child(_music)
+	_voice = AudioStreamPlayer.new()
+	_voice.volume_db = -2.0
+	_voice.finished.connect(_duck_music.bind(false))
+	add_child(_voice)
 	_build_sounds()
 
 
@@ -58,6 +66,24 @@ func _load_music_file(track: String) -> AudioStream:
 
 func stop_music() -> void:
 	_music.stop()
+
+
+## Plays a recorded voice line (a narration file) over the music, which is turned down while it speaks.
+func play_voice(path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	_voice.stream = load(path)
+	_voice.play()
+	_duck_music(true)
+
+
+func stop_voice() -> void:
+	_voice.stop()
+	_duck_music(false)
+
+
+func _duck_music(ducked: bool) -> void:
+	create_tween().tween_property(_music, "volume_db", MUSIC_DUCKED_DB if ducked else MUSIC_DB, 0.4)
 
 
 # ---------------------------------------------------------------- synthesis
